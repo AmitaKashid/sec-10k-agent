@@ -20,8 +20,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
-from app.agent.memory import checkpoint_key
 from app.agent.graph import GRAPH
+from app.agent.memory import checkpoint_key
 from app.agent.state import AgentState
 from app.api.anon_quota import check_and_increment as anon_check_and_increment
 from app.api.anon_quota import find_disallowed_ticker
@@ -40,6 +40,8 @@ from app.api.usage_tracker import total_tokens
 from app.data.db import get_session
 from app.observability.langfuse import current_trace_url, request_trace, update_trace_output
 from app.observability.langfuse import flush as langfuse_flush
+from app.observability.logging import request_id_var
+from app.observability.query_metrics import metered_query, set_cache_hit
 from app.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -94,7 +96,7 @@ async def ask(
     session: Annotated[AsyncSession, Depends(get_session)],
     accept: str | None = Header(default=None),
 ):
-    request_id = str(uuid.uuid4())
+    request_id = request_id_var.get() or str(uuid.uuid4())
     logger.info(
         "ask.identity",
         extra={"tier": identity.tier, "request_id": request_id},
@@ -267,17 +269,41 @@ async def ask(
 
     config = (
         {"configurable": {"thread_id": checkpoint_key(identity.key, thread_id)}}
-        if thread_id else None
+        if thread_id
+        else None
     )
 
+    expose_metrics = (
+        request.headers.get("x-evaluation-metrics") == "1"
+        and _has_valid_api_key(request.headers.get("x-api-key"))
+        and settings.API_KEY != "dev-local-key"
+    )
     wants_json = bool(accept) and "application/json" in accept and "text/event-stream" not in accept
     if wants_json:
-        return await _ask_sync(initial, request_id, thread_id, graph, config, reservation)
+        return await _ask_sync(
+            initial,
+            request_id,
+            thread_id,
+            graph,
+            config,
+            reservation,
+            evaluation_metrics=expose_metrics,
+        )
     return EventSourceResponse(
-        _ask_stream(initial, request_id, thread_id, request, graph, config, reservation)
+        _ask_stream(
+            initial,
+            request_id,
+            thread_id,
+            request,
+            graph,
+            config,
+            reservation,
+            evaluation_metrics=expose_metrics,
+        )
     )
 
 
+@metered_query
 async def _ask_sync(
     initial: AgentState,
     request_id: str,
@@ -317,10 +343,12 @@ async def _ask_sync(
     finally:
         langfuse_flush()
         await _finalize_budget(request_id, reservation, initial.question)
+    set_cache_hit(bool(final_dict.get("cache_hit")))
     payload = terminal_payload(final_dict, request_id, thread_id, trace_url)
     return JSONResponse(AskResponse(**payload).model_dump(mode="json"))
 
 
+@metered_query
 async def _ask_stream(
     initial: AgentState,
     request_id: str,
@@ -417,6 +445,7 @@ async def _ask_stream(
         # the budget doesn't leak the over-estimate.
         await _finalize_budget(request_id, reservation, initial.question)
 
+    set_cache_hit(bool(last_state.get("cache_hit")))
     yield {
         "event": "done",
         "data": json.dumps(terminal_payload(last_state, request_id, thread_id, trace_url)),

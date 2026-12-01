@@ -14,6 +14,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 
+from app.observability.query_metrics import UsageCallback
 from app.settings import settings
 
 
@@ -25,6 +26,7 @@ def get_chat_model(name: str, streaming: bool = False) -> BaseChatModel:
             model_name=name,
             streaming=streaming,
             temperature=0,
+            callbacks=[UsageCallback(name)],
             api_key=settings.ANTHROPIC_API_KEY or None,
             timeout=60,
             stop=None,
@@ -34,6 +36,7 @@ def get_chat_model(name: str, streaming: bool = False) -> BaseChatModel:
             model=name,
             streaming=streaming,
             temperature=0,
+            callbacks=[UsageCallback(name)],
             api_key=settings.OPENAI_API_KEY or None,
             timeout=60,
         )
@@ -42,6 +45,7 @@ def get_chat_model(name: str, streaming: bool = False) -> BaseChatModel:
             model=name,
             streaming=streaming,
             temperature=0,
+            callbacks=[UsageCallback(name)],
             api_key=settings.GROQ_API_KEY or None,
             timeout=60,
         )

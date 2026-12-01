@@ -131,7 +131,9 @@ async def _retrieve_b(state: AgentState) -> dict:
     }
 
 
-async def _decompose_question(question: str) -> list[str]:
+async def _decompose_question(
+    question: str, request_id: str = "", *, track_budget: bool = True
+) -> list[str]:
     """Break a compound question into 2-3 focused sub-queries.
 
     Compound questions like "cybersecurity AND competition risks" retrieve
@@ -153,6 +155,13 @@ async def _decompose_question(question: str) -> list[str]:
             f"Question: {question}"
         )
         result = await chat.ainvoke(prompt)
+        from app.api.usage_tracker import extract_langchain_usage, record
+
+        usage = extract_langchain_usage(result)
+        if usage is not None and track_budget:
+            from app.observability.logging import request_id_var
+
+            record(request_id or request_id_var.get() or "", "decompose", *usage)
         lines = [ln.strip() for ln in result.content.strip().splitlines() if ln.strip()]
         # Deduplicate while preserving order; always keep the original first.
         seen: dict[str, None] = {question: None}

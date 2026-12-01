@@ -20,6 +20,7 @@ from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
+from app.api.evaluation import router as evaluation_router
 from app.api.routes import router
 from app.observability.logging import configure_logging, redact_secrets, request_id_var
 from app.settings import settings
@@ -236,6 +237,7 @@ def create_app() -> FastAPI:
     app.add_middleware(_RequestLogMiddleware)
 
     app.include_router(router)
+    app.include_router(evaluation_router)
     return app
 
 

@@ -1,0 +1,369 @@
+{
+  "scope": "Lexical match availability on 40 unreviewed questions, not retrieval relevance or human-labeled accuracy",
+  "rows": [
+    {
+      "id": "p_aapl_2024_1",
+      "accession": "0000320193-24-000123",
+      "item": "1A",
+      "or_query": "supply OR chain OR manufacturing OR concentration OR risks",
+      "section_chunks": "26",
+      "current_and_hits": "0",
+      "candidate_or_hits": "22"
+    },
+    {
+      "id": "p_aapl_2024_2",
+      "accession": "0000320193-24-000123",
+      "item": "1A",
+      "or_query": "cybersecurity OR business OR interruption OR risks",
+      "section_chunks": "26",
+      "current_and_hits": "0",
+      "candidate_or_hits": "26"
+    },
+    {
+      "id": "p_aapl_2024_3",
+      "accession": "0000320193-24-000123",
+      "item": "7",
+      "or_query": "difference OR between OR services OR products OR profitability",
+      "section_chunks": "8",
+      "current_and_hits": "0",
+      "candidate_or_hits": "7"
+    },
+    {
+      "id": "p_aapl_2024_4",
+      "accession": "0000320193-24-000123",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR products OR services",
+      "section_chunks": "32",
+      "current_and_hits": "0",
+      "candidate_or_hits": "12"
+    },
+    {
+      "id": "p_aapl_2025_1",
+      "accession": "0000320193-25-000079",
+      "item": "1A",
+      "or_query": "supply OR chain OR manufacturing OR concentration OR risks",
+      "section_chunks": "26",
+      "current_and_hits": "0",
+      "candidate_or_hits": "22"
+    },
+    {
+      "id": "p_aapl_2025_2",
+      "accession": "0000320193-25-000079",
+      "item": "1A",
+      "or_query": "cybersecurity OR business OR interruption OR risks",
+      "section_chunks": "26",
+      "current_and_hits": "0",
+      "candidate_or_hits": "26"
+    },
+    {
+      "id": "p_aapl_2025_3",
+      "accession": "0000320193-25-000079",
+      "item": "7",
+      "or_query": "difference OR between OR services OR products OR profitability",
+      "section_chunks": "9",
+      "current_and_hits": "0",
+      "candidate_or_hits": "7"
+    },
+    {
+      "id": "p_aapl_2025_4",
+      "accession": "0000320193-25-000079",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR products OR services",
+      "section_chunks": "32",
+      "current_and_hits": "0",
+      "candidate_or_hits": "12"
+    },
+    {
+      "id": "p_amzn_2024_1",
+      "accession": "0001018724-25-000004",
+      "item": "1A",
+      "or_query": "inventory OR fulfillment OR third OR party OR seller OR risks",
+      "section_chunks": "23",
+      "current_and_hits": "0",
+      "candidate_or_hits": "23"
+    },
+    {
+      "id": "p_amzn_2024_2",
+      "accession": "0001018724-25-000004",
+      "item": "1A",
+      "or_query": "cybersecurity OR cloud OR service OR interruption OR risks",
+      "section_chunks": "23",
+      "current_and_hits": "0",
+      "candidate_or_hits": "23"
+    },
+    {
+      "id": "p_amzn_2024_3",
+      "accession": "0001018724-25-000004",
+      "item": "7",
+      "or_query": "operating OR performance OR aws OR retail OR segments",
+      "section_chunks": "21",
+      "current_and_hits": "0",
+      "candidate_or_hits": "21"
+    },
+    {
+      "id": "p_amzn_2024_4",
+      "accession": "0001018724-25-000004",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR aws OR product OR sales",
+      "section_chunks": "58",
+      "current_and_hits": "0",
+      "candidate_or_hits": "37"
+    },
+    {
+      "id": "p_amzn_2025_1",
+      "accession": "0001018724-26-000004",
+      "item": "1A",
+      "or_query": "inventory OR fulfillment OR third OR party OR seller OR risks",
+      "section_chunks": "24",
+      "current_and_hits": "0",
+      "candidate_or_hits": "24"
+    },
+    {
+      "id": "p_amzn_2025_2",
+      "accession": "0001018724-26-000004",
+      "item": "1A",
+      "or_query": "cybersecurity OR cloud OR service OR interruption OR risks",
+      "section_chunks": "24",
+      "current_and_hits": "0",
+      "candidate_or_hits": "24"
+    },
+    {
+      "id": "p_amzn_2025_3",
+      "accession": "0001018724-26-000004",
+      "item": "7",
+      "or_query": "operating OR performance OR aws OR retail OR segments",
+      "section_chunks": "20",
+      "current_and_hits": "0",
+      "candidate_or_hits": "19"
+    },
+    {
+      "id": "p_amzn_2025_4",
+      "accession": "0001018724-26-000004",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR aws OR product OR sales",
+      "section_chunks": "60",
+      "current_and_hits": "0",
+      "candidate_or_hits": "40"
+    },
+    {
+      "id": "p_googl_2024_1",
+      "accession": "0001652044-25-000014",
+      "item": "1A",
+      "or_query": "regulatory OR antitrust OR risks",
+      "section_chunks": "33",
+      "current_and_hits": "0",
+      "candidate_or_hits": "26"
+    },
+    {
+      "id": "p_googl_2024_2",
+      "accession": "0001652044-25-000014",
+      "item": "1A",
+      "or_query": "competition OR dependence OR on OR advertising",
+      "section_chunks": "33",
+      "current_and_hits": "0",
+      "candidate_or_hits": "20"
+    },
+    {
+      "id": "p_googl_2024_3",
+      "accession": "0001652044-25-000014",
+      "item": "7",
+      "or_query": "google OR cloud OR revenue OR operating OR performance",
+      "section_chunks": "26",
+      "current_and_hits": "0",
+      "candidate_or_hits": "23"
+    },
+    {
+      "id": "p_googl_2024_4",
+      "accession": "0001652044-25-000014",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR advertising OR cloud OR services",
+      "section_chunks": "60",
+      "current_and_hits": "0",
+      "candidate_or_hits": "31"
+    },
+    {
+      "id": "p_googl_2025_1",
+      "accession": "0001652044-26-000018",
+      "item": "1A",
+      "or_query": "regulatory OR antitrust OR risks",
+      "section_chunks": "34",
+      "current_and_hits": "0",
+      "candidate_or_hits": "28"
+    },
+    {
+      "id": "p_googl_2025_2",
+      "accession": "0001652044-26-000018",
+      "item": "1A",
+      "or_query": "competition OR dependence OR on OR advertising",
+      "section_chunks": "34",
+      "current_and_hits": "0",
+      "candidate_or_hits": "22"
+    },
+    {
+      "id": "p_googl_2025_3",
+      "accession": "0001652044-26-000018",
+      "item": "7",
+      "or_query": "google OR cloud OR revenue OR operating OR performance",
+      "section_chunks": "23",
+      "current_and_hits": "0",
+      "candidate_or_hits": "20"
+    },
+    {
+      "id": "p_googl_2025_4",
+      "accession": "0001652044-26-000018",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR advertising OR cloud OR services",
+      "section_chunks": "63",
+      "current_and_hits": "0",
+      "candidate_or_hits": "31"
+    },
+    {
+      "id": "p_msft_2025_1",
+      "accession": "0000950170-25-100235",
+      "item": "1A",
+      "or_query": "cybersecurity OR competition OR risks",
+      "section_chunks": "27",
+      "current_and_hits": "0",
+      "candidate_or_hits": "23"
+    },
+    {
+      "id": "p_msft_2025_2",
+      "accession": "0000950170-25-100235",
+      "item": "1A",
+      "or_query": "risks OR identify OR around OR ai OR development OR infrastructure",
+      "section_chunks": "27",
+      "current_and_hits": "0",
+      "candidate_or_hits": "26"
+    },
+    {
+      "id": "p_msft_2025_3",
+      "accession": "0000950170-25-100235",
+      "item": "7",
+      "or_query": "cloud OR growth OR performance OR azure",
+      "section_chunks": "21",
+      "current_and_hits": "0",
+      "candidate_or_hits": "15"
+    },
+    {
+      "id": "p_msft_2025_4",
+      "accession": "0000950170-25-100235",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR subscriptions OR software OR licenses",
+      "section_chunks": "51",
+      "current_and_hits": "0",
+      "candidate_or_hits": "25"
+    },
+    {
+      "id": "p_msft_2026_1",
+      "accession": "0001193125-26-323660",
+      "item": "1A",
+      "or_query": "cybersecurity OR competition OR risks",
+      "section_chunks": "31",
+      "current_and_hits": "0",
+      "candidate_or_hits": "30"
+    },
+    {
+      "id": "p_msft_2026_2",
+      "accession": "0001193125-26-323660",
+      "item": "1A",
+      "or_query": "risks OR identify OR around OR ai OR development OR infrastructure",
+      "section_chunks": "31",
+      "current_and_hits": "0",
+      "candidate_or_hits": "31"
+    },
+    {
+      "id": "p_msft_2026_3",
+      "accession": "0001193125-26-323660",
+      "item": "7",
+      "or_query": "cloud OR growth OR performance OR azure",
+      "section_chunks": "22",
+      "current_and_hits": "0",
+      "candidate_or_hits": "17"
+    },
+    {
+      "id": "p_msft_2026_4",
+      "accession": "0001193125-26-323660",
+      "item": "8",
+      "or_query": "revenue OR recognition OR policies OR subscriptions OR software OR licenses",
+      "section_chunks": "53",
+      "current_and_hits": "0",
+      "candidate_or_hits": "25"
+    },
+    {
+      "id": "p_nvda_2025_1",
+      "accession": "0001045810-25-000023",
+      "item": "1A",
+      "or_query": "china OR export OR control OR licensing OR risks",
+      "section_chunks": "44",
+      "current_and_hits": "0",
+      "candidate_or_hits": "41"
+    },
+    {
+      "id": "p_nvda_2025_2",
+      "accession": "0001045810-25-000023",
+      "item": "1A",
+      "or_query": "supply OR constraints OR manufacturing OR dependence OR risks",
+      "section_chunks": "44",
+      "current_and_hits": "0",
+      "candidate_or_hits": "38"
+    },
+    {
+      "id": "p_nvda_2025_3",
+      "accession": "0001045810-25-000023",
+      "item": "7",
+      "or_query": "drivers OR data OR center OR revenue",
+      "section_chunks": "17",
+      "current_and_hits": "0",
+      "candidate_or_hits": "12"
+    },
+    {
+      "id": "p_nvda_2025_4",
+      "accession": "0001045810-25-000023",
+      "item": "1A",
+      "or_query": "customer OR concentration OR demand OR risks",
+      "section_chunks": "44",
+      "current_and_hits": "0",
+      "candidate_or_hits": "41"
+    },
+    {
+      "id": "p_nvda_2026_1",
+      "accession": "0001045810-26-000021",
+      "item": "1A",
+      "or_query": "china OR export OR control OR licensing OR risks",
+      "section_chunks": "45",
+      "current_and_hits": "0",
+      "candidate_or_hits": "42"
+    },
+    {
+      "id": "p_nvda_2026_2",
+      "accession": "0001045810-26-000021",
+      "item": "1A",
+      "or_query": "supply OR constraints OR manufacturing OR dependence OR risks",
+      "section_chunks": "45",
+      "current_and_hits": "0",
+      "candidate_or_hits": "38"
+    },
+    {
+      "id": "p_nvda_2026_3",
+      "accession": "0001045810-26-000021",
+      "item": "7",
+      "or_query": "drivers OR data OR center OR revenue",
+      "section_chunks": "16",
+      "current_and_hits": "0",
+      "candidate_or_hits": "12"
+    },
+    {
+      "id": "p_nvda_2026_4",
+      "accession": "0001045810-26-000021",
+      "item": "1A",
+      "or_query": "customer OR concentration OR demand OR risks",
+      "section_chunks": "45",
+      "current_and_hits": "0",
+      "candidate_or_hits": "42"
+    }
+  ],
+  "totalRowCount": 40,
+  "truncated": false,
+  "as_of": "2026-12-01",
+  "decomposition": "Disabled for this diagnostic: raw full question vs content-term OR. This is not the full multi-query production pipeline."
+}
