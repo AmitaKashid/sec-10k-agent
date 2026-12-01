@@ -7,6 +7,7 @@ re-ingest a no-op.
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import TYPE_CHECKING
 
 from openai import APIConnectionError, APIError, AsyncOpenAI, RateLimitError
@@ -17,6 +18,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from app.observability.query_metrics import begin_call, finish_call
 from app.settings import settings
 
 if TYPE_CHECKING:
@@ -58,7 +60,15 @@ async def embed_texts(
         reraise=True,
     )
     async def _embed_batch(batch: list[str]) -> list[list[float]]:
-        resp = await client.embeddings.create(model=model, input=batch)
+        call_id = str(uuid.uuid4())
+        begin_call(call_id, "embedding", model)
+        try:
+            resp = await client.embeddings.create(model=model, input=batch)
+        except Exception as exc:
+            finish_call(call_id, error=exc)
+            raise
+        usage = getattr(resp, "usage", None)
+        finish_call(call_id, getattr(usage, "prompt_tokens", None), 0)
         # OpenAI guarantees response order matches input order.
         return [d.embedding for d in resp.data]
 

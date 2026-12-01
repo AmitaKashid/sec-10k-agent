@@ -1,0 +1,11 @@
+{
+  "as_of": "2026-12-01",
+  "currency": "USD",
+  "basis": "Standard uncached list prices, not an invoice or proof of the deployed account tier. Reverify before execution.",
+  "sources": ["https://console.groq.com/docs/models", "https://ai.google.dev/gemini-api/docs/pricing#gemini-embedding-2"],
+  "models": {
+    "openai/gpt-oss-20b": {"input_per_million": 0.17, "output_per_million": 0.36},
+    "openai/gpt-oss-120b": {"input_per_million": 0.33, "output_per_million": 0.71},
+    "gemini-embedding-2": {"input_per_million": 0.20, "output_per_million": 0}
+  }
+}

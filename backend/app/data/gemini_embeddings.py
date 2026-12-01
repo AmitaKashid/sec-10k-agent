@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import asyncio
 import math
+import uuid
 
 import httpx
 from openai import APIConnectionError, APIError
 
+from app.observability.query_metrics import begin_call, finish_call
 from app.settings import settings
 
 DIMENSIONS = 1536
@@ -37,15 +39,23 @@ async def embed_with_usage(texts: list[str]) -> tuple[list[list[float]], int]:
                 "outputDimensionality": DIMENSIONS,
             }
             for attempt in range(3):
+                call_id = str(uuid.uuid4())
+                begin_call(call_id, "embedding", settings.GEMINI_EMBEDDING_MODEL)
                 try:
                     response = await client.post(
                         url, headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json=payload
                     )
                 except httpx.TransportError as exc:
+                    finish_call(call_id, error=exc)
                     if attempt == 2:
                         raise APIConnectionError(request=exc.request) from exc
                     await asyncio.sleep(2 ** (attempt + 1))
                     continue
+                if response.is_error:
+                    finish_call(call_id, error=RuntimeError("embedding_http_error"))
+                else:
+                    reported = response.json().get("usageMetadata", {}).get("promptTokenCount")
+                    finish_call(call_id, reported, 0)
                 if response.status_code == 429 or response.status_code >= 500:
                     if attempt < 2:
                         try:

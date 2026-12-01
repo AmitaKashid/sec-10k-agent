@@ -1,0 +1,39 @@
+{
+  "as_of": "2026-12-01",
+  "kind": "anonymous_deployed_smoke_not_load_test",
+  "target": "https://sec-10k-backend.onrender.com/ask",
+  "requests": 3,
+  "status_counts": {
+    "200": 3
+  },
+  "latency": {
+    "n": 3,
+    "p50_ms": 7483.917557999916,
+    "p95_ms": 13138.746560399988,
+    "max_ms": 13767.060893999997
+  },
+  "scope": "curl subprocess HTTP roundtrip, no retries, three queries; no cache or cost telemetry",
+  "rows": [
+    {
+      "case_id": "smoke-aapl",
+      "kind": "numeric",
+      "status": 200,
+      "elapsed_ms": 13767.060893999997
+    },
+    {
+      "case_id": "smoke-msft",
+      "kind": "numeric",
+      "status": 200,
+      "elapsed_ms": 4146.475785999996
+    },
+    {
+      "case_id": "smoke-qual",
+      "kind": "prose",
+      "status": 200,
+      "elapsed_ms": 7483.917557999916
+    }
+  ],
+  "cost_per_query_usd": null,
+  "sustained_load_evaluated": false,
+  "human_labels_approved": 0
+}

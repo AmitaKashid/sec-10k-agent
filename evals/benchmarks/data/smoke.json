@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "smoke-aapl",
+      "kind": "numeric",
+      "question": "What was AAPL's revenue in fiscal year 2024?"
+    },
+    {
+      "id": "smoke-msft",
+      "kind": "numeric",
+      "question": "What was MSFT's revenue in fiscal year 2025?"
+    },
+    {
+      "id": "smoke-qual",
+      "kind": "prose",
+      "question": "What supply-chain risks did AAPL disclose in its fiscal year 2024 10-K?"
+    }
+  ]
+}

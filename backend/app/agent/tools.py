@@ -226,9 +226,13 @@ async def _semantic_search(
     session: AsyncSession,
     k: int,
     accession_no: str | None = None,
+    query_vector: list[float] | None = None,
 ) -> list[ChunkHit]:
     """Pure cosine-similarity search. Returns ascending score (lower = closer)."""
-    [q_vec] = await embed_texts([question])
+    if query_vector is None:
+        [q_vec] = await embed_texts([question])
+    else:
+        q_vec = query_vector
 
     if accession_no:
         sql = _SQL_SEMANTIC_FILTERED
