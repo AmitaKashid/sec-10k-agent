@@ -64,8 +64,14 @@ def _compute_cache_key(state: AgentState) -> str:
     # cache hits stable across "what was AAPL revenue 2024?" and a
     # follow-up "and 2024?" that resolves to the same form.
     effective_question = (state.rewritten_question or state.question).lower().strip()
+    # Old prose entries bypass cite_check on cache hits, so changing quote
+    # verification requires a new namespace rather than reusing those entries.
+    # Numerical entries are unaffected by this prose-only verification change.
+    grounding_version = (
+        "grounding-prose-v4" if state.question_type == "B_qualitative" else "grounding-v3"
+    )
     components = [
-        "grounding-v3",
+        grounding_version,
         effective_question,
         state.question_type or "",
         state.cik or "",

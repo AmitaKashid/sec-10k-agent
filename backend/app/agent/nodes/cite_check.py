@@ -1,15 +1,16 @@
-"""Cite-check — the verification gate that makes the system hallucination-proof.
+"""Check numerical values and verify the provenance of cited prose evidence.
 
 For each claim in state.claims:
   - kind="number": parse a Decimal from claim.text; require EXACT
     equality with claim.source_ref.value. No tolerance.
-  - kind="prose":  pass if claim.text appears as a case-insensitive
-    substring of the cited slice OR cosine_sim >= 0.85 between
-    embed(claim.text) and embed(slice).
+  - kind="prose": check the supplied quotation against a retrieved chunk;
+    legacy claims without a quotation may use text similarity.
   - empty source_ref → fail.
 
 All pass → write to answer_cache, set verified=True, final_answer.
 Any fail → set verified=False, refusal_reason_final, failed_claims.
+Quote matching alone does not establish that a paraphrase is supported, and
+numeric equality alone does not validate the financial period or concept.
 """
 
 from __future__ import annotations
@@ -147,9 +148,8 @@ async def _check_prose(
 
     Primary check: `claim.evidence_quote` (a verbatim span the LLM
     extracted from the source) must appear as a case-insensitive
-    substring of the chunk text. This is the structural anti-
-    hallucination guarantee — paraphrases in `claim.text` are fine, but
-    *some* literal text from the source must back the claim.
+    substring of the chunk text. This verifies the quotation's provenance;
+    it does not prove that a paraphrased claim is entailed by that quotation.
 
     Cross-chunk fallback: if the quote fails against source_ref, search
     all retrieved chunks. The LLM occasionally sets the wrong source_idx
@@ -200,14 +200,16 @@ async def _check_prose(
         #      - the quote splits into 2+ fragments on "..." or "…"
         #      - each fragment has length ≥ _MIN_FRAGMENT_LEN (avoids
         #        trivially-matching common phrases)
-        #      - all fragments are verbatim substrings of the SAME chunk
+        #      - all fragments occur in order within the SAME chunk
         #        (no cross-chunk concatenation — that would break the
         #        provenance guarantee).
         fragments = [f.strip() for f in _ELLIPSIS_RE.split(quote)]
-        fragments = [f for f in fragments if len(_collapse_ws(f)) >= _MIN_FRAGMENT_LEN]
-        if len(fragments) >= 2:
+        if len(fragments) >= 2 and all(
+            len(_collapse_ws(f)) >= _MIN_FRAGMENT_LEN for f in fragments
+        ):
             for ch in [src] + (all_chunks or []):
-                if all(_normalized_substring(f, ch.text) for f in fragments):
+                if _fragments_in_order(fragments, ch.text):
+                    claim.source_ref = ch
                     return True, None
 
         return False, f"evidence_quote not verbatim in any source chunk: {quote[:80]!r}"
@@ -240,6 +242,19 @@ def _normalized_substring(needle: str, haystack: str) -> bool:
 
 def _collapse_ws(s: str) -> str:
     return " ".join(s.split())
+
+
+def _fragments_in_order(fragments: list[str], text: str) -> bool:
+    """Require every normalized fragment in its original order, in one chunk."""
+    normalized_text = _collapse_ws(text).lower()
+    cursor = 0
+    for fragment in fragments:
+        needle = _collapse_ws(fragment).lower()
+        position = normalized_text.find(needle, cursor)
+        if position < 0:
+            return False
+        cursor = position + len(needle)
+    return True
 
 
 async def cite_check(state: AgentState) -> dict:
@@ -340,6 +355,8 @@ async def cite_check(state: AgentState) -> dict:
     return {
         "verified": True,
         "final_answer": final_answer,
+        # Preserve any source attribution corrected during quote verification.
+        "claims": state.claims,
         "trace_events": state.trace_events
         + [{"node": "cite_check", "verified": True, "claims": len(state.claims)}],
         # Terminal node on the verified path — append the Turn so the

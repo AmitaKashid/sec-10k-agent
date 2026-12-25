@@ -11,6 +11,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from langgraph.graph import END, StateGraph
 
 from app.agent.nodes import cite_check as cite_module
 from app.agent.nodes.cite_check import _parse_money
@@ -293,6 +294,99 @@ async def test_prose_ellipsis_split_cross_chunk_fails(monkeypatch):
     out = await cite_module.cite_check(state)
     assert out["verified"] is False
     assert any("not verbatim" in f for f in out["trace_events"][-1]["failures"])
+
+
+@pytest.mark.asyncio
+async def test_prose_ellipsis_updates_the_citation_to_the_matching_chunk():
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    cited = _chunk("Unrelated source material is present in this first cited filing section.", 1)
+    matching = _chunk(first + " Some additional context. " + second, 2)
+    claim = Claim(
+        text="The Company discusses supplier and trade risks.",
+        kind="prose",
+        source_ref=cited,
+        evidence_quote=first + " ... " + second,
+    )
+    state = AgentState(
+        question="What risks are disclosed?",
+        request_id="citation-attribution",
+        question_type="B_qualitative",
+        chunks=[cited, matching],
+        claims=[claim],
+    )
+
+    result = await cite_module.cite_check(state)
+
+    assert result["verified"] is True
+    assert state.claims[0].source_ref.chunk_id == 2
+    assert result["claims"][0].source_ref.chunk_id == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stitched", [False, True])
+async def test_corrected_citation_survives_the_graph_state_update(stitched):
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    cited = _chunk("Unrelated source material is present in this first cited filing section.", 1)
+    matching = _chunk(first + " Some additional context. " + second, 2)
+    claim = Claim(
+        text="The Company discusses supplier risks.",
+        kind="prose",
+        source_ref=cited,
+        evidence_quote=first + " ... " + second if stitched else first,
+    )
+    workflow = StateGraph(AgentState)
+    workflow.add_node("cite_check", cite_module.cite_check)
+    workflow.set_entry_point("cite_check")
+    workflow.add_edge("cite_check", END)
+
+    result = await workflow.compile().ainvoke(
+        {
+            "question": "What risks are disclosed?",
+            "request_id": "citation-graph",
+            "question_type": "B_qualitative",
+            "chunks": [cited, matching],
+            "claims": [claim],
+        }
+    )
+
+    assert result["verified"] is True
+    assert result["claims"][0].source_ref.chunk_id == 2
+
+
+@pytest.mark.asyncio
+async def test_prose_ellipsis_rejects_reversed_source_fragments():
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    chunk = _chunk(first + " " + second)
+    claim = Claim(
+        text="The Company discusses supplier and trade risks.",
+        kind="prose",
+        source_ref=chunk,
+        evidence_quote=second + " ... " + first,
+    )
+
+    ok, _ = await cite_module._check_prose(claim, [chunk])
+
+    assert ok is False
+
+
+@pytest.mark.asyncio
+async def test_prose_ellipsis_rejects_an_unverified_short_fragment():
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    chunk = _chunk(first + " " + second)
+    claim = Claim(
+        text="The Company discusses supplier and trade risks.",
+        kind="prose",
+        source_ref=chunk,
+        evidence_quote=first + " ... invented text ... " + second,
+    )
+
+    ok, _ = await cite_module._check_prose(claim, [chunk])
+
+    assert ok is False
 
 
 @pytest.mark.asyncio
