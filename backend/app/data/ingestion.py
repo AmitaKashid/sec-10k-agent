@@ -458,9 +458,10 @@ async def _bulk_insert_chunks(
         pg_insert(Chunk)
         .values(rows)
         .on_conflict_do_nothing(index_elements=["accession_no", "item", "seq"])
+        .returning(Chunk.id)
     )
     res = await session.execute(stmt)
-    return res.rowcount or 0
+    return sum(1 for _ in res.scalars())
 
 
 async def _insert_xbrl_facts(
@@ -498,9 +499,10 @@ async def _insert_xbrl_facts(
         pg_insert(XbrlFact)
         .values(rows)
         .on_conflict_do_nothing(index_elements=["cik", "concept", "period_end", "accession_no"])
+        .returning(XbrlFact.id)
     )
     res = await session.execute(stmt)
-    inserted = res.rowcount or 0
+    inserted = sum(1 for _ in res.scalars())
     logger.info(
         "[%s] xbrl: source_matched=%d kept=%d inserted=%d",
         cik,

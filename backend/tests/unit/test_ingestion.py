@@ -12,6 +12,8 @@ import asyncio
 from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -19,6 +21,20 @@ from app.data import ingestion
 from app.data.edgar_client import EdgarRateLimited, FilingMeta
 from app.data.parser import ParsedFiling, ParserAllTiersFailed
 from app.settings import settings
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("inserted_ids, expected", [([11, 12], 2), ([], 0)])
+async def test_bulk_chunk_count_uses_returned_ids_not_driver_rowcount(inserted_ids, expected):
+    result = SimpleNamespace(rowcount=-1, scalars=lambda: iter(inserted_ids))
+    session = SimpleNamespace(execute=AsyncMock(return_value=result))
+    chunks = [SimpleNamespace(item="1A", seq=0, text="test", token_count=1,
+                              embedding=[0.0], char_start=0, char_end=4, section_title=None)]
+    count = await ingestion._bulk_insert_chunks(
+        session, cik="0000320193", accession_no="acc", ticker="AAPL", company_name="Apple",
+        fiscal_year=2024, filing_date=date(2024, 11, 1), chunks=chunks,
+    )
+    assert count == expected
 
 # --- Fixtures: stub out the data layer + DB session ----------------------
 

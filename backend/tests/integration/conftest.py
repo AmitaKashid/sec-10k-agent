@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import math
 from collections.abc import AsyncIterator
 from datetime import date
 from decimal import Decimal
@@ -136,7 +137,12 @@ def db_reachable(url: str | None = None, timeout: float = 1.0) -> bool:
             await _ensure_test_db_exists(target)
         except Exception:
             return False
-        engine = create_async_engine(target, connect_args={"timeout": timeout})
+        driver = make_url(target).get_driver_name()
+        connect_args = (
+            {"connect_timeout": max(1, math.ceil(timeout))}
+            if driver == "psycopg" else {"timeout": timeout}
+        )
+        engine = create_async_engine(target, connect_args=connect_args)
         try:
             async with engine.connect() as conn:
                 await conn.exec_driver_sql("SELECT 1")
