@@ -399,6 +399,7 @@ body.is-open .status-text { opacity: 1; transition-delay: 100ms; }
 
 /* ── Status dot down state ──────────────────────────────────────────── */
 .status-dot.is-down { background: #ef4444; }
+.status-dot.is-checking { background: #8a929e; }
 
 /* ── /companies page ────────────────────────────────────────────────── */
 .eyebrow-label {

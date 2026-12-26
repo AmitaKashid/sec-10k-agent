@@ -122,17 +122,20 @@ async def apply_reconciliation_plan(session: AsyncSession, plan: ReconciliationP
             update(StoredFact).where(*conditions).values(
                 period_start=fact.period_start, source_tag=fact.source_tag,
                 period_anchor_accession=fact.prior_accession_no, provenance_verified=True,
-            )
+            ).returning(StoredFact.id)
         )
-        if result.rowcount != 1:
+        if result.scalar_one_or_none() != row.id:
             raise RuntimeError("Stored fact changed during reconciliation; transaction must roll back")
         applied_updates += 1
     for fact in plan.inserts:
-        statement = pg_insert(StoredFact).values(_row_values(fact)).on_conflict_do_nothing(
-            index_elements=["cik", "concept", "period_end", "accession_no"]
+        statement = (
+            pg_insert(StoredFact)
+            .values(_row_values(fact))
+            .on_conflict_do_nothing(index_elements=["cik", "concept", "period_end", "accession_no"])
+            .returning(StoredFact.id)
         )
         result = await session.execute(statement)
-        if result.rowcount != 1:
-            raise RuntimeError("A missing fact was inserted concurrently; transaction must roll back")
+        if result.scalar_one_or_none() is None:
+            raise RuntimeError("A missing fact was not inserted; transaction must roll back")
         applied_inserts += 1
     return applied_updates, applied_inserts

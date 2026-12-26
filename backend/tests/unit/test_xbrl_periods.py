@@ -223,7 +223,7 @@ async def test_ingestion_inserts_the_resolved_period_and_source_tag(monkeypatch)
 
         async def execute(self, statement):
             self.statement = statement
-            return type("Result", (), {"rowcount": 1})()
+            return type("Result", (), {"rowcount": -1, "scalars": lambda self: iter([1])})()
 
     monkeypatch.setattr(ingestion, "_known_accession_nos", known)
     metas = [

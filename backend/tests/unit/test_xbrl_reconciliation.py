@@ -74,6 +74,36 @@ def test_duplicate_candidates_fail_instead_of_silently_overwriting():
 @pytest.mark.asyncio
 async def test_concurrent_database_change_aborts_the_plan():
     plan = build_reconciliation_plan([_stored()], [_fact()])
-    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(rowcount=0)))
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+        scalar_one_or_none=lambda: None, rowcount=0
+    )))
     with pytest.raises(RuntimeError, match="transaction must roll back"):
         await apply_reconciliation_plan(session, plan)
+
+
+@pytest.mark.asyncio
+async def test_successful_insert_uses_returned_id_even_if_driver_rowcount_is_unknown():
+    plan = build_reconciliation_plan([], [_fact()])
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+        scalar_one_or_none=lambda: 42, rowcount=-1
+    )))
+    assert await apply_reconciliation_plan(session, plan) == (0, 1)
+
+
+@pytest.mark.asyncio
+async def test_conflicting_insert_with_no_returned_id_aborts():
+    plan = build_reconciliation_plan([], [_fact()])
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+        scalar_one_or_none=lambda: None, rowcount=-1
+    )))
+    with pytest.raises(RuntimeError, match="not inserted"):
+        await apply_reconciliation_plan(session, plan)
+
+
+@pytest.mark.asyncio
+async def test_successful_update_uses_returned_id_even_if_rowcount_is_unknown():
+    plan = build_reconciliation_plan([_stored()], [_fact()])
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+        scalar_one_or_none=lambda: 1, rowcount=-1
+    )))
+    assert await apply_reconciliation_plan(session, plan) == (1, 0)
