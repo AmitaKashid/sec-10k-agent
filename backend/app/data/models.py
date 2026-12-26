@@ -146,6 +146,12 @@ class XbrlFact(Base):
         Text, ForeignKey("filings.accession_no", ondelete="CASCADE"), nullable=False
     )
     form: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nullable for existing rows until reconciled against SEC source data.
+    source_tag: Mapped[str | None] = mapped_column(Text, nullable=True)
+    period_anchor_accession: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provenance_verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     company: Mapped[Company] = relationship(back_populates="xbrl_facts")
     filing: Mapped[Filing] = relationship(back_populates="xbrl_facts")

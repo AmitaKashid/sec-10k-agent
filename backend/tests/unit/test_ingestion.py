@@ -16,9 +16,9 @@ from decimal import Decimal
 import pytest
 
 from app.data import ingestion
-from app.settings import settings
 from app.data.edgar_client import EdgarRateLimited, FilingMeta
 from app.data.parser import ParsedFiling, ParserAllTiersFailed
+from app.settings import settings
 
 # --- Fixtures: stub out the data layer + DB session ----------------------
 
@@ -108,6 +108,9 @@ def patched(monkeypatch, state):
     async def fake_get_submissions(cik, form_type="10-K"):
         return state["filings_to_return"]
 
+    async def fake_ensure_annual_anchors(cik, submissions, target_accessions):
+        return submissions
+
     async def fake_get_company_facts(cik):
         return state["facts_json"]
 
@@ -119,12 +122,14 @@ def patched(monkeypatch, state):
             raise ParserAllTiersFailed(["all tiers failed"])
         return _parsed_filing()
 
+    def fake_chunk_section(text, item):
+        # Orchestration tests do not need a tokenizer or a network download.
+        return [ingestion.ChunkDTO(item=item, seq=0, text=text, token_count=1,
+                                   char_start=0, char_end=len(text))]
+
     async def fake_embed_with_usage(texts):
         vecs = [[0.0] * 1536 for _ in texts]
         return vecs, state["embed_token_count"]
-
-    def fake_extract_facts(facts_json, cik, years_back=3):
-        return []
 
     # DB helpers
     async def fake_upsert_company(session, *, cik, ticker, name):
@@ -156,17 +161,18 @@ def patched(monkeypatch, state):
         state["chunks_inserted"].append(accession_no)
         return len(chunks)
 
-    async def fake_insert_xbrl_facts(session, *, cik, facts_json):
+    async def fake_insert_xbrl_facts(session, *, cik, facts_json, submissions):
         state["facts_inserted"] += 1
         return 0
 
     monkeypatch.setattr(ingestion.edgar_client, "get_cik_for_ticker", fake_get_cik)
     monkeypatch.setattr(ingestion.edgar_client, "get_submissions", fake_get_submissions)
+    monkeypatch.setattr(ingestion.edgar_client, "ensure_annual_anchors", fake_ensure_annual_anchors)
     monkeypatch.setattr(ingestion.edgar_client, "get_company_facts", fake_get_company_facts)
     monkeypatch.setattr(ingestion.edgar_client, "get_filing_html", fake_get_filing_html)
     monkeypatch.setattr(ingestion.parser, "parse_10k", fake_parse_10k)
+    monkeypatch.setattr(ingestion, "chunk_section", fake_chunk_section)
     monkeypatch.setattr(ingestion, "_embed_with_usage", fake_embed_with_usage)
-    monkeypatch.setattr(ingestion.xbrl, "extract_facts", fake_extract_facts)
 
     monkeypatch.setattr(ingestion, "_upsert_company", fake_upsert_company)
     monkeypatch.setattr(ingestion, "_get_filing_status", fake_get_filing_status)

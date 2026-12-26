@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 
+from app.agent.financial_scope import AMBIGUOUS, CONSOLIDATED, PARENT, explicit_income_scope
 from app.agent.groq_runtime import MODEL_ERRORS, failure, invoke_strict
 from app.agent.llm import get_chat_model
 from app.agent.prompts import build_plan_prompt
@@ -75,14 +76,6 @@ async def plan(state: AgentState) -> dict:
         },
     )
 
-    event = {
-        "node": "plan",
-        "question_type": result.question_type,
-        "ticker": result.ticker.upper() if result.ticker else None,
-        "refused": result.question_type == "REFUSE",
-        "refusal_code": result.refusal_code,
-        "is_followup": result.is_followup,
-    }
     # RESET_DEFAULTS wipes per-turn working memory carried by the
     # checkpointer from a prior turn. With no checkpointer the state is
     # already fresh and the spread is a no-op. `history` is intentionally
@@ -97,6 +90,27 @@ async def plan(state: AgentState) -> dict:
         "refusal_code": result.refusal_code,
         "is_followup": result.is_followup,
         "rewritten_question": result.rewritten_question,
+    }
+    if result.question_type == "A_numerical":
+        income_context = result.concept_key in {PARENT, CONSOLIDATED}
+        scope = explicit_income_scope(state.question, income_context=income_context)
+        if scope is None and result.is_followup and result.rewritten_question:
+            scope = explicit_income_scope(result.rewritten_question, income_context=income_context)
+        if scope == AMBIGUOUS:
+            classification.update(
+                question_type="REFUSE", concept_key=None, refusal_code="UNSUPPORTED_CONCEPT",
+                refusal_reason="Please clarify whether net income includes or excludes noncontrolling interests.",
+            )
+        elif scope in {PARENT, CONSOLIDATED}:
+            classification["concept_key"] = scope
+
+    event = {
+        "node": "plan",
+        "question_type": classification["question_type"],
+        "ticker": classification["ticker"],
+        "refused": classification["question_type"] == "REFUSE",
+        "refusal_code": classification["refusal_code"],
+        "is_followup": classification["is_followup"],
     }
     return {
         **RESET_DEFAULTS,

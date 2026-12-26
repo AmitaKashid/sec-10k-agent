@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
@@ -9,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.agent.nodes import validate as validate_module
 from app.agent.nodes import cite_check as cite_module
+from app.agent.nodes import validate as validate_module
 from app.agent.nodes.validate import _ClaimByIdx, _ValidateLLMResponse
 from app.agent.state import AgentState, ChunkHit, XbrlFact
 
@@ -34,6 +35,10 @@ def _xbrl_fact() -> XbrlFact:
         fiscal_period="FY",
         accession_no="acc",
         form="10-K",
+        period_start=date(2023, 10, 1),
+        source_tag="Revenues",
+        period_anchor_accession="prior",
+        provenance_verified=True,
     )
 
 
@@ -226,6 +231,46 @@ def test_cache_key_changes_with_model(monkeypatch):
     monkeypatch.setattr(validate_module.settings, "VALIDATE_MODEL", "gpt-4o-mini")
     k2 = validate_module._compute_cache_key(state)
     assert k1 != k2
+
+
+def test_changed_prose_citation_rules_do_not_reuse_legacy_cache():
+    state = AgentState(
+        question="What risks?", request_id="r", question_type="B_qualitative",
+        cik="0000320193", fiscal_year=2024, chunks=[_chunk(1)],
+        plan_model_override="plan-test", validate_model_override="validate-test",
+    )
+    legacy_key = hashlib.sha256(
+        "|".join([
+            "grounding-v3", "what risks?", "B_qualitative", "0000320193", "2024",
+            "chunks:1", "plan-test", "validate-test",
+        ]).encode()
+    ).hexdigest()
+
+    assert validate_module._compute_cache_key(state) != legacy_key
+    another_request = state.model_copy(update={"request_id": "another-request"})
+    assert validate_module._compute_cache_key(state) == validate_module._compute_cache_key(
+        another_request
+    )
+
+
+def test_numeric_cache_key_does_not_reuse_pre_provenance_results():
+    state = AgentState(
+        question="Revenue?", request_id="r", question_type="A_numerical",
+        cik="0000320193", fiscal_year=2024, xbrl_fact=_xbrl_fact(),
+        plan_model_override="plan-test", validate_model_override="validate-test",
+    )
+    legacy_key = hashlib.sha256(
+        "|".join([
+            "grounding-v3", "revenue?", "A_numerical", "0000320193", "2024",
+            "xbrl:acc:revenue:391035000000", "plan-test", "validate-test",
+        ]).encode()
+    ).hexdigest()
+
+    assert validate_module._compute_cache_key(state) != legacy_key
+    changed_period = state.model_copy(update={
+        "xbrl_fact": state.xbrl_fact.model_copy(update={"period_start": date(2023, 10, 2)})
+    })
+    assert validate_module._compute_cache_key(state) != validate_module._compute_cache_key(changed_period)
 
 
 @pytest.mark.asyncio

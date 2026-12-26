@@ -230,6 +230,7 @@ async def test_structured_fact_needs_no_llm_and_passes_citation(monkeypatch, uni
         fiscal_period="FY",
         accession_no="acc",
         form="10-K",
+        provenance_verified=True,
     )
     monkeypatch.setattr(validate, "async_session_factory", no_cache)
     monkeypatch.setattr(

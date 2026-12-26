@@ -49,23 +49,33 @@ async def test_get_xbrl_fact_returns_dto(monkeypatch):
         unit="USD",
         value=Decimal("391035000000"),
         period_end=date(2024, 9, 28),
+        period_start=date(2023, 10, 1),
         fiscal_year=2024,
+        fiscal_period="FY",
         accession_no="0000320193-24-000123",
         form="10-K",
+        source_tag="Revenues",
+        period_anchor_accession="prior",
+        provenance_verified=True,
     )
     session = _FakeSession([fake_row])
 
-    fact = await tools.get_xbrl_fact("0000320193", "revenue", 2024, session)
+    fact = await tools.get_xbrl_fact("0000320193", "revenue", 2024, session,
+                                      accession_no="0000320193-24-000123",
+                                      period_end=date(2024, 9, 28))
     assert isinstance(fact, XbrlFactDTO)
     assert fact.value == Decimal("391035000000")
     assert fact.concept_key == "revenue"
     assert fact.fiscal_year == 2024
+    assert fact.period_start == date(2023, 10, 1)
+    assert fact.source_tag == "Revenues"
 
 
 @pytest.mark.asyncio
 async def test_get_xbrl_fact_returns_none_when_absent():
     session = _FakeSession([])
-    fact = await tools.get_xbrl_fact("0000000000", "revenue", 2024, session)
+    fact = await tools.get_xbrl_fact("0000000000", "revenue", 2024, session,
+                                      accession_no="absent", period_end=date(2024, 9, 28))
     assert fact is None
 
 
@@ -80,14 +90,43 @@ async def test_get_xbrl_fact_latest_when_year_is_none():
         unit="USD",
         value=Decimal("383285000000"),
         period_end=date(2023, 9, 30),
+        period_start=date(2022, 10, 1),
         fiscal_year=2023,
+        fiscal_period="FY",
         accession_no="0000320193-23-000106",
         form="10-K",
+        source_tag="Revenues",
+        period_anchor_accession="prior",
+        provenance_verified=True,
     )
     session = _FakeSession([fake_row])
-    fact = await tools.get_xbrl_fact("0000320193", "revenue", None, session)
+    fact = await tools.get_xbrl_fact("0000320193", "revenue", None, session,
+                                      accession_no="0000320193-23-000106",
+                                      period_end=date(2023, 9, 30))
     assert fact is not None
     assert fact.fiscal_year == 2023
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changes", [
+    {"provenance_verified": False}, {"period_start": None},
+    {"period_anchor_accession": None}, {"source_tag": "WrongTag"},
+    {"unit": "shares"}, {"accession_no": "different"},
+    {"period_end": date(2023, 9, 30)},
+])
+async def test_numeric_lookup_rejects_unverified_or_wrong_source_context(changes):
+    values = {
+        "cik": "0000320193", "concept": "revenue", "unit": "USD",
+        "value": Decimal("391035000000"), "period_start": date(2023, 10, 1),
+        "period_end": date(2024, 9, 28), "fiscal_year": 2024, "fiscal_period": "FY",
+        "accession_no": "acc", "form": "10-K", "source_tag": "Revenues",
+        "period_anchor_accession": "prior", "provenance_verified": True,
+    }
+    values.update(changes)
+    session = _FakeSession([SimpleNamespace(**values)])
+    result = await tools.get_xbrl_fact("0000320193", "revenue", 2024, session,
+                                       accession_no="acc", period_end=date(2024, 9, 28))
+    assert result is None
 
 
 @pytest.mark.asyncio

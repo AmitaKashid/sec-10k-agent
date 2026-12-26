@@ -19,6 +19,7 @@ import httpx
 
 from .core import (
     fingerprint,
+    inspect_retrieval_rows,
     paired_cluster_ci,
     quote_cost,
     retrieval_score,
@@ -439,6 +440,9 @@ def main():
     for name in ["dataset", "results", "output"]:
         s.add_argument("--" + name, required=True)
     s.add_argument("--reviews")
+    inspect = sub.add_parser("inspect-retrieval")
+    for name in ["dataset", "results", "output"]:
+        inspect.add_argument("--" + name, required=True)
     args = parser.parse_args()
     if args.command == "validate":
         cases = validate_dataset(read(args.dataset))
@@ -449,6 +453,17 @@ def main():
             read(args.results),
             read(args.reviews) if args.reviews else None,
         )
+        write(args.output, result)
+        print(json.dumps(result, indent=2))
+    elif args.command == "inspect-retrieval":
+        dataset = read(args.dataset)
+        cases = validate_dataset(dataset)
+        stored = read(args.results)
+        if stored.get("suite") != "retrieval" or stored.get("dataset_hash") != fingerprint(dataset):
+            raise ValueError("Retrieval results and dataset fingerprint must match")
+        result = inspect_retrieval_rows(cases, stored)
+        result["dataset_hash"] = stored["dataset_hash"]
+        result["retrieval_started_utc"] = stored.get("started_utc")
         write(args.output, result)
         print(json.dumps(result, indent=2))
     else:

@@ -122,6 +122,80 @@ async def test_get_submissions_zero_pads_cik():
     assert len(filings) == 2
 
 
+@respx.mock
+async def test_missing_annual_anchor_loads_only_relevant_sec_history():
+    from app.data.xbrl_periods import filing_periods, resolve_filing_fact
+
+    payload = _submissions_payload()
+    recent = payload["filings"]["recent"]
+    prior = {key: [values[2]] for key, values in recent.items()}
+    for key in recent:
+        recent[key] = recent[key][:2]
+    payload["filings"]["files"] = [
+        {"name": "CIK0000320193-submissions-001.json", "filingFrom": "2023-01-01", "filingTo": "2024-01-01"},
+        {"name": "CIK0000320193-submissions-002.json", "filingFrom": "2010-01-01", "filingTo": "2011-01-01"},
+    ]
+    respx.get(SUBMISSIONS_URL).mock(return_value=httpx.Response(200, json=payload))
+    archive = respx.get("https://data.sec.gov/submissions/CIK0000320193-submissions-001.json").mock(
+        return_value=httpx.Response(200, json=prior)
+    )
+    submissions = await edgar_client.get_submissions("320193")
+    out = await edgar_client.ensure_annual_anchors("320193", submissions, {"0000320193-24-000123"})
+    assert {f.accession_no for f in out} == {"0000320193-24-000123", "0000320193-23-000106"}
+    assert archive.call_count == 1
+    periods = filing_periods("320193", out)
+    target = next(f for f in periods if f.accession_no == "0000320193-24-000123")
+    document = {"cik": 320193, "facts": {"us-gaap": {"Revenues": {"units": {"USD": [{
+        "accn": target.accession_no, "start": "2023-10-01", "end": "2024-09-28",
+        "filed": "2024-11-01", "form": "10-K", "fy": 2024, "fp": "FY", "val": 123,
+    }]}}}}}
+    resolved = resolve_filing_fact(document, cik="320193", concept_key="revenue",
+                                    target=target, filings=periods)
+    assert resolved.status == "ok"
+    assert resolved.fact is not None and resolved.fact.prior_accession_no == "0000320193-23-000106"
+    await edgar_client.ensure_annual_anchors("320193", submissions, {"0000320193-24-000123"})
+    assert archive.call_count == 1  # cached archive
+
+
+@respx.mock
+async def test_known_prior_annual_filing_needs_no_archive_request():
+    payload = _submissions_payload()
+    payload["filings"]["files"] = [{"name": "CIK0000320193-submissions-001.json"}]
+    respx.get(SUBMISSIONS_URL).mock(return_value=httpx.Response(200, json=payload))
+    submissions = await edgar_client.get_submissions("320193")
+    out = await edgar_client.ensure_annual_anchors("320193", submissions, {"0000320193-24-000123"})
+    assert out == submissions
+
+
+@respx.mock
+async def test_untrusted_archive_path_is_rejected():
+    payload = _submissions_payload()
+    for key in payload["filings"]["recent"]:
+        payload["filings"]["recent"][key] = payload["filings"]["recent"][key][:1]
+    payload["filings"]["files"] = [{"name": "../../other-issuer.json"}]
+    respx.get(SUBMISSIONS_URL).mock(return_value=httpx.Response(200, json=payload))
+    submissions = await edgar_client.get_submissions("320193")
+    with pytest.raises(ValueError, match="archive name"):
+        await edgar_client.ensure_annual_anchors("320193", submissions, {"0000320193-24-000123"})
+
+
+@respx.mock
+async def test_missing_history_never_fabricates_an_anchor():
+    from app.data.xbrl_periods import filing_periods, resolve_filing_fact
+
+    payload = _submissions_payload()
+    for key in payload["filings"]["recent"]:
+        payload["filings"]["recent"][key] = payload["filings"]["recent"][key][:1]
+    payload["filings"]["files"] = []
+    respx.get(SUBMISSIONS_URL).mock(return_value=httpx.Response(200, json=payload))
+    submissions = await edgar_client.get_submissions("320193")
+    out = await edgar_client.ensure_annual_anchors("320193", submissions, {"0000320193-24-000123"})
+    periods = filing_periods("320193", out)
+    result = resolve_filing_fact({"cik": 320193}, cik="320193", concept_key="revenue",
+                                target=periods[0], filings=periods)
+    assert result.status == "prior_period_unavailable"
+
+
 # --- get_filing_html ------------------------------------------------------
 
 

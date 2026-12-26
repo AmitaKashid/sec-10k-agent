@@ -166,6 +166,88 @@ def retrieval_score(ranking: list[int], relevant: list[int], k: int = 4):
     }
 
 
+def inspect_retrieval_rows(cases: list[dict], result: dict, k: int = 4) -> dict:
+    """Explain retrieval coverage, including the ceiling imposed by the context limit.
+
+    Results use the observed questions as the denominator; missing questions
+    and recorded errors remain visible. Labels represent relevant chunks, not
+    necessarily independent facts or evidence points.
+    """
+    if k != 4:
+        raise ValueError("The archived benchmark contains top-four rankings only")
+    expected = {c["id"]: c for c in cases if c["kind"] == "prose"}
+    if len(expected) != sum(c["kind"] == "prose" for c in cases):
+        raise ValueError("Duplicate prose case IDs")
+    seen: set[str] = set()
+    rows_by_arm: dict[str, list[dict]] = {}
+    expected_arms: set[str] | None = None
+    limited = 0
+    ceiling_sum = 0.0
+    for row in result.get("rows", []):
+        case_id = row["case_id"]
+        if case_id not in expected or case_id in seen:
+            raise ValueError(f"Unknown or duplicate result case: {case_id}")
+        seen.add(case_id)
+        case = expected[case_id]
+        if row.get("corpus_hash") != case.get("corpus_hash"):
+            raise ValueError(f"{case_id}: corpus hash does not match labels")
+        if row.get("accession") != case.get("accession"):
+            raise ValueError(f"{case_id}: filing does not match labels")
+        relevant = case["relevant_chunk_ids"]
+        if not relevant or len(set(relevant)) != len(relevant):
+            raise ValueError(f"{case_id}: missing or duplicate relevance labels")
+        if not set(relevant).issubset(set(row["corpus_ids"])):
+            raise ValueError(f"{case_id}: labeled chunk absent from corpus")
+        ceiling = min(k, len(relevant)) / len(relevant)
+        limited += len(relevant) > k
+        ceiling_sum += ceiling
+        rankings = row.get("rankings") or {}
+        if not {"dense", "hybrid_current"}.issubset(rankings):
+            raise ValueError(f"{case_id}: dense and current hybrid rankings required")
+        if expected_arms is None:
+            expected_arms = set(rankings)
+        elif set(rankings) != expected_arms:
+            raise ValueError(f"{case_id}: ranking arms differ between questions")
+        for arm, ranking in rankings.items():
+            if len(ranking) > k or not set(ranking).issubset(set(row["corpus_ids"])):
+                raise ValueError(f"{case_id}: invalid stored top-four ranking")
+            score = retrieval_score(ranking, relevant, k=k)
+            rows_by_arm.setdefault(arm, []).append(
+                {"case_id": case_id, "recall": score["recall"], "hit": score["hit"],
+                 "ceiling": ceiling}
+            )
+
+    observed = len(seen)
+    arms = {}
+    for arm, rows in rows_by_arm.items():
+        n = len(rows)
+        arms[arm] = {
+            "observed": n,
+            "mean_recall_at_4": sum(row["recall"] for row in rows) / n,
+            "hit_at_4_count": sum(row["hit"] for row in rows),
+            "all_labeled_chunks_count": sum(row["recall"] == 1 for row in rows),
+            "best_possible_recall_reached_count": sum(
+                abs(row["recall"] - row["ceiling"]) < 1e-12 for row in rows
+            ),
+        }
+    errors = result.get("errors", [])
+    missing = sorted(set(expected) - seen)
+    return {
+        "expected_prose_questions": len(expected),
+        "observed_prose_questions": observed,
+        "missing_case_ids": missing,
+        "error_count": len(errors),
+        "complete": not missing and not errors and result.get("complete") is not False,
+        "more_than_four_labeled_chunks": limited,
+        "mean_best_possible_recall_at_4": ceiling_sum / observed if observed else None,
+        "arms": arms,
+        "interpretation": (
+            "The top-four ceiling assumes all labeled chunks are correct and relevant; "
+            "chunk recall does not establish answer completeness or semantic support."
+        ),
+    }
+
+
 def paired_cluster_ci(
     rows: list[dict],
     baseline="dense",

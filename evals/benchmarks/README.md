@@ -75,6 +75,14 @@ The endpoint checks the corpus content hash before using labels. A changed corpu
 
 The client computes Recall@4, Hit@4, MRR@4 and binary nDCG@4, wins/ties/losses, and a paired 95% bootstrap interval clustered by filing. Questions from one filing are correlated. An interval crossing zero does not establish a general advantage. Incomplete runs retain errors and are marked incomplete. A corpus-hash failure must trigger a fresh review rather than silently accepting old labels.
 
+To inspect an existing retrieval result without calling any models or the deployed API:
+
+```bat
+uv run --project backend python -m evals.benchmarks inspect-retrieval --dataset evals/benchmarks/data/questions.reviewed.json --results evals/results/deployed/retrieval.json --output evals/results/deployed/retrieval-diagnostics.json
+```
+
+The diagnostic checks dataset and corpus fingerprints, counts missing results, and reports the number of cases with more labeled relevant chunks than fit in four positions. For each observed question its maximum possible Recall@4 is `min(4, relevant_chunks) / relevant_chunks`. This ceiling assumes relevance labels are correct; missing a labeled chunk is not necessarily the same as missing an essential answer point. Neither this diagnostic nor a high retrieval score establishes answer completeness or citation support. It does not choose a larger context automatically.
+
 ### Numerical quality and false refusals
 
 Scoring checks the displayed value against the independent label and separately checks issuer, concept, unit, fiscal year, accession, form and period end in the cited source. The strict duration check additionally requires the original period start. The current source model does not expose that start date, so the first strict benchmark will identify that missing evidence rather than silently crediting it. Amount correctness and complete period provenance are reported separately.

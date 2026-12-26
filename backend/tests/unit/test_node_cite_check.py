@@ -11,10 +11,11 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from langgraph.graph import END, StateGraph
 
 from app.agent.nodes import cite_check as cite_module
 from app.agent.nodes.cite_check import _parse_money
-from app.agent.state import AgentState, ChunkHit, Claim, XbrlFact
+from app.agent.state import AgentState, ChunkHit, Claim, FilingRef, XbrlFact
 
 
 def _xbrl_fact(value: str = "391035000000") -> XbrlFact:
@@ -29,6 +30,10 @@ def _xbrl_fact(value: str = "391035000000") -> XbrlFact:
         fiscal_period="FY",
         accession_no="acc",
         form="10-K",
+        period_start=date(2023, 10, 1),
+        source_tag="Revenues",
+        period_anchor_accession="prior",
+        provenance_verified=True,
     )
 
 
@@ -120,6 +125,44 @@ async def test_number_with_no_source_fails():
     )
     out = await cite_module.cite_check(state)
     assert out["verified"] is False
+
+
+@pytest.mark.asyncio
+async def test_number_with_unverified_period_fails_even_when_amount_matches():
+    fact = _xbrl_fact().model_copy(update={"provenance_verified": False})
+    state = AgentState(question="q", request_id="r", question_type="A_numerical",
+                       claims=[Claim(text="$391,035,000,000", kind="number", source_ref=fact)])
+    result = await cite_module.cite_check(state)
+    assert result["verified"] is False
+    assert "unverified SEC source context" in result["trace_events"][-1]["failures"][0]
+
+
+@pytest.mark.asyncio
+async def test_number_from_a_different_filing_is_not_verified():
+    state = AgentState(
+        question="q", request_id="r", question_type="A_numerical",
+        filing=FilingRef(accession_no="different", fiscal_year=2024,
+                         period_of_report=date(2024, 9, 28), filing_date=date(2024, 11, 1)),
+        claims=[Claim(text="$391,035,000,000", kind="number", source_ref=_xbrl_fact())],
+    )
+    result = await cite_module.cite_check(state)
+    assert result["verified"] is False
+    assert "wrong filing period" in result["trace_events"][-1]["failures"][0]
+
+
+@pytest.mark.asyncio
+async def test_numeric_equality_does_not_verify_wrong_income_scope():
+    fact = _xbrl_fact("7091").model_copy(update={
+        "concept": "net_income", "concept_key": "net_income", "source_tag": "NetIncomeLoss",
+    })
+    state = AgentState(
+        question="What was net income including noncontrolling interests?", request_id="r",
+        question_type="A_numerical", concept_key="net_income", cik=fact.cik,
+        claims=[Claim(text="$7,091", kind="number", source_ref=fact)],
+    )
+    result = await cite_module.cite_check(state)
+    assert result["verified"] is False
+    assert "wrong issuer or financial scope" in result["trace_events"][-1]["failures"][0]
 
 
 @pytest.mark.asyncio
@@ -293,6 +336,99 @@ async def test_prose_ellipsis_split_cross_chunk_fails(monkeypatch):
     out = await cite_module.cite_check(state)
     assert out["verified"] is False
     assert any("not verbatim" in f for f in out["trace_events"][-1]["failures"])
+
+
+@pytest.mark.asyncio
+async def test_prose_ellipsis_updates_the_citation_to_the_matching_chunk():
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    cited = _chunk("Unrelated source material is present in this first cited filing section.", 1)
+    matching = _chunk(first + " Some additional context. " + second, 2)
+    claim = Claim(
+        text="The Company discusses supplier and trade risks.",
+        kind="prose",
+        source_ref=cited,
+        evidence_quote=first + " ... " + second,
+    )
+    state = AgentState(
+        question="What risks are disclosed?",
+        request_id="citation-attribution",
+        question_type="B_qualitative",
+        chunks=[cited, matching],
+        claims=[claim],
+    )
+
+    result = await cite_module.cite_check(state)
+
+    assert result["verified"] is True
+    assert state.claims[0].source_ref.chunk_id == 2
+    assert result["claims"][0].source_ref.chunk_id == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stitched", [False, True])
+async def test_corrected_citation_survives_the_graph_state_update(stitched):
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    cited = _chunk("Unrelated source material is present in this first cited filing section.", 1)
+    matching = _chunk(first + " Some additional context. " + second, 2)
+    claim = Claim(
+        text="The Company discusses supplier risks.",
+        kind="prose",
+        source_ref=cited,
+        evidence_quote=first + " ... " + second if stitched else first,
+    )
+    workflow = StateGraph(AgentState)
+    workflow.add_node("cite_check", cite_module.cite_check)
+    workflow.set_entry_point("cite_check")
+    workflow.add_edge("cite_check", END)
+
+    result = await workflow.compile().ainvoke(
+        {
+            "question": "What risks are disclosed?",
+            "request_id": "citation-graph",
+            "question_type": "B_qualitative",
+            "chunks": [cited, matching],
+            "claims": [claim],
+        }
+    )
+
+    assert result["verified"] is True
+    assert result["claims"][0].source_ref.chunk_id == 2
+
+
+@pytest.mark.asyncio
+async def test_prose_ellipsis_rejects_reversed_source_fragments():
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    chunk = _chunk(first + " " + second)
+    claim = Claim(
+        text="The Company discusses supplier and trade risks.",
+        kind="prose",
+        source_ref=chunk,
+        evidence_quote=second + " ... " + first,
+    )
+
+    ok, _ = await cite_module._check_prose(claim, [chunk])
+
+    assert ok is False
+
+
+@pytest.mark.asyncio
+async def test_prose_ellipsis_rejects_an_unverified_short_fragment():
+    first = "The Company depends on component manufacturing partners located outside the U.S."
+    second = "Restrictions on international trade can be announced with little or no advance notice."
+    chunk = _chunk(first + " " + second)
+    claim = Claim(
+        text="The Company discusses supplier and trade risks.",
+        kind="prose",
+        source_ref=chunk,
+        evidence_quote=first + " ... invented text ... " + second,
+    )
+
+    ok, _ = await cite_module._check_prose(claim, [chunk])
+
+    assert ok is False
 
 
 @pytest.mark.asyncio

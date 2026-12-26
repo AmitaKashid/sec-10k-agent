@@ -1,0 +1,94 @@
+{
+  "regression": {
+    "scope": "Paired local ASGI/LangGraph runs on the same 22 AI-reviewed cases and reused companyfacts. The cases guided fixes and are regression cases, not a blind holdout.",
+    "limitations": [
+      "No production deployment, browser, Clerk, qualitative RAG, load test, or human label review was evaluated.",
+      "The baseline report did not hash submissions metadata; new archive data may be fetched to recover missing prior filings.",
+      "Live planner calls are nondeterministic; this is one run per version."
+    ],
+    "summary": {
+      "standard_candidate": {
+        "baseline": {
+          "cases": 20,
+          "strict_correct": 16,
+          "refused": 4,
+          "answered_but_not_strict": 0,
+          "infrastructure_or_protocol_failures": 0
+        },
+        "after": {
+          "cases": 20,
+          "strict_correct": 20,
+          "refused": 0,
+          "answered_but_not_strict": 0,
+          "infrastructure_or_protocol_failures": 0
+        },
+        "strict_correct_change_percentage_points": 20.0
+      },
+      "scope_challenge": {
+        "baseline": {
+          "cases": 2,
+          "strict_correct": 0,
+          "refused": 0,
+          "answered_but_not_strict": 2,
+          "infrastructure_or_protocol_failures": 0
+        },
+        "after": {
+          "cases": 2,
+          "strict_correct": 2,
+          "refused": 0,
+          "answered_but_not_strict": 0,
+          "infrastructure_or_protocol_failures": 0
+        },
+        "strict_correct_change_percentage_points": 100.0
+      }
+    }
+  },
+  "fresh_issuers": {
+    "scope": "Single local ASGI/LangGraph run with live Groq planning and a source-frozen local Postgres fixture. Not production, browser, Clerk, a load test or qualitative RAG.",
+    "limitations": [
+      "AI-checked SEC filing tables; no human review has been recorded.",
+      "Duration start dates are inferred from prior fiscal year-end and require independent iXBRL context review.",
+      "Small targeted convenience sample, not a random sample or independent evaluator.",
+      "The same SEC disclosures underpin system facts and labels.",
+      "Case selection and labels were constructed by the engineer who inspected the implementation and regression results.",
+      "No prose, browser, deployed system, Clerk, production workload, cost, or full application coverage."
+    ],
+    "dataset_sha256": "d073c78f5b11a55ef33b0c918d011229f25e06520a4fd221d39f311e6e69972f",
+    "snapshot_sha256": "c05296b59511158da500847cc93311374afbab4f59598594a1e90bcebe32915c",
+    "label_scope": {
+      "scope": "AI-source-checked draft; human review not recorded"
+    },
+    "summary": {
+      "standard_candidate": {
+        "planned": 20,
+        "attempted": 20,
+        "unattempted": 0,
+        "strict_correct": 19,
+        "refused": 1,
+        "answered_but_not_strict": 0,
+        "infrastructure_or_protocol_failures": 0
+      },
+      "scope_challenge": {
+        "planned": 3,
+        "attempted": 3,
+        "unattempted": 0,
+        "strict_correct": 3,
+        "refused": 0,
+        "answered_but_not_strict": 0,
+        "infrastructure_or_protocol_failures": 0
+      }
+    }
+  },
+  "source_report_sha256": {
+    "regression": "497bcb760302aa17aacae71fc29747db265e6e4546f8664adea278d0f5ee537e",
+    "fresh_issuers": "fa7a1fe0f12319f86f44d7e5553a389e71f0af494e0f9787f62eef7bfb4ddb3a"
+  },
+  "fresh_non_passing_cases": [
+    {
+      "case_id": "independent_intc_2024_cash",
+      "refused": true,
+      "refusal_code": "NO_RETRIEVAL_MATCH",
+      "error": null
+    }
+  ]
+}

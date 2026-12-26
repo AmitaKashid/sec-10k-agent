@@ -5,6 +5,7 @@ import pytest
 
 from evals.benchmarks.core import (
     fingerprint,
+    inspect_retrieval_rows,
     label_hash,
     paired_cluster_ci,
     percentile,
@@ -97,6 +98,57 @@ def test_retrieval_duplicate_labels_do_not_inflate_recall():
         retrieval_score([3, 3], [3])
     with pytest.raises(ValueError, match="undefined"):
         retrieval_score([3], [])
+
+
+def test_retrieval_inspection_reports_context_ceiling_and_missing_cases():
+    cases = [
+        {"id": "a", "kind": "prose", "corpus_hash": "hash-a", "accession": "filing-a",
+         "relevant_chunk_ids": [1, 2, 3, 4, 5]},
+        {"id": "b", "kind": "prose", "corpus_hash": "hash-b", "accession": "filing-b",
+         "relevant_chunk_ids": [10]},
+    ]
+    result = {"rows": [{
+        "case_id": "a", "corpus_hash": "hash-a", "accession": "filing-a",
+        "corpus_ids": [1, 2, 3, 4, 5, 6],
+        "rankings": {"dense": [1, 2, 3, 6], "hybrid_current": [1, 2, 3, 4]},
+    }], "errors": [{"case_id": "b", "type": "Timeout"}]}
+
+    report = inspect_retrieval_rows(cases, result)
+
+    assert report["expected_prose_questions"] == 2
+    assert report["observed_prose_questions"] == 1
+    assert report["missing_case_ids"] == ["b"] and not report["complete"]
+    assert report["more_than_four_labeled_chunks"] == 1
+    assert report["mean_best_possible_recall_at_4"] == pytest.approx(0.8)
+    assert report["arms"]["dense"]["mean_recall_at_4"] == pytest.approx(0.6)
+    assert report["arms"]["hybrid_current"]["mean_recall_at_4"] == pytest.approx(0.8)
+    assert report["arms"]["hybrid_current"]["best_possible_recall_reached_count"] == 1
+    assert report["arms"]["hybrid_current"]["all_labeled_chunks_count"] == 0
+
+
+def test_retrieval_inspection_refuses_mismatched_corpus():
+    cases = [{"id": "a", "kind": "prose", "corpus_hash": "expected", "accession": "filing",
+              "relevant_chunk_ids": [1]}]
+    result = {"rows": [{"case_id": "a", "corpus_hash": "changed", "accession": "filing"}]}
+
+    with pytest.raises(ValueError, match="corpus hash"):
+        inspect_retrieval_rows(cases, result)
+
+
+def test_retrieval_inspection_refuses_unequal_arm_coverage():
+    cases = [
+        {"id": case_id, "kind": "prose", "corpus_hash": "hash", "accession": "filing",
+         "relevant_chunk_ids": [1]}
+        for case_id in ["a", "b"]
+    ]
+    base = {"corpus_hash": "hash", "accession": "filing", "corpus_ids": [1]}
+    result = {"rows": [
+        {**base, "case_id": "a", "rankings": {"dense": [1], "hybrid_current": [1], "extra": [1]}},
+        {**base, "case_id": "b", "rankings": {"dense": [1], "hybrid_current": [1]}},
+    ]}
+
+    with pytest.raises(ValueError, match="ranking arms differ"):
+        inspect_retrieval_rows(cases, result)
 
 
 def test_retrieval_ties_are_reported_as_ties_with_zero_delta():
