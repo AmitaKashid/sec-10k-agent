@@ -11,6 +11,7 @@ See docs/lld.md §LLD 7.
 from __future__ import annotations
 
 import logging
+from datetime import date
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agent.state import ChunkHit
 from app.data.embedder import embed_texts
 from app.data.models import XbrlFact as XbrlFactRow
-from app.data.xbrl import XbrlFact
+from app.data.xbrl import CONCEPT_WHITELIST, XbrlFact
+from app.data.xbrl_periods import DURATION_CONCEPTS, INSTANT_CONCEPTS, expected_unit
 
 logger = logging.getLogger(__name__)
 
@@ -33,17 +35,24 @@ async def get_xbrl_fact(
     concept_key: str,
     fiscal_year: int | None,
     session: AsyncSession,
+    *,
+    accession_no: str,
+    period_end: date,
 ) -> XbrlFact | None:
-    """Lookup one FY XBRL fact for (cik, concept_key, year). Returns None if absent.
+    """Look up a source-verified fact from the explicitly selected FY filing.
 
     `concept_key` is the friendly key ("revenue", "net_income", …) — the
     DB stores friendly keys in the `concept` column (LLD 6 decision).
-    `fiscal_year=None` → most recent FY available for that concept.
+    The accession and report end are required even when fiscal_year is None.
     """
     stmt = select(XbrlFactRow).where(
         XbrlFactRow.cik == cik,
         XbrlFactRow.concept == concept_key,
         XbrlFactRow.fiscal_period == "FY",
+        XbrlFactRow.form == "10-K",
+        XbrlFactRow.accession_no == accession_no,
+        XbrlFactRow.period_end == period_end,
+        XbrlFactRow.provenance_verified.is_(True),
     )
     if fiscal_year is not None:
         stmt = stmt.where(XbrlFactRow.fiscal_year == fiscal_year)
@@ -61,6 +70,32 @@ async def get_xbrl_fact(
     )
     if row is None:
         return None
+    # Defense in depth for malformed or partially migrated rows.
+    if (
+        not row.provenance_verified
+        or row.source_tag not in CONCEPT_WHITELIST.get(concept_key, [])
+        or row.unit != expected_unit(concept_key)
+        or row.cik != cik
+        or row.concept != concept_key
+        or row.accession_no != accession_no
+        or row.period_end != period_end
+        or row.form != "10-K"
+        or row.fiscal_period != "FY"
+        or (fiscal_year is not None and row.fiscal_year != fiscal_year)
+    ):
+        return None
+    if concept_key in DURATION_CONCEPTS:
+        if (
+            not row.period_start
+            or row.period_start > row.period_end
+            or not row.period_anchor_accession
+        ):
+            return None
+    elif concept_key in INSTANT_CONCEPTS:
+        if row.period_start is not None:
+            return None
+    else:
+        return None
 
     return XbrlFact(
         cik=row.cik,
@@ -68,11 +103,15 @@ async def get_xbrl_fact(
         concept_key=row.concept,
         unit=row.unit,
         value=row.value,
+        period_start=row.period_start,
         period_end=row.period_end,
         fiscal_year=row.fiscal_year,
         fiscal_period="FY",
         accession_no=row.accession_no,
         form=row.form,
+        source_tag=row.source_tag,
+        period_anchor_accession=row.period_anchor_accession,
+        provenance_verified=True,
     )
 
 

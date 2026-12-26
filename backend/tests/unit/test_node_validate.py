@@ -35,6 +35,10 @@ def _xbrl_fact() -> XbrlFact:
         fiscal_period="FY",
         accession_no="acc",
         form="10-K",
+        period_start=date(2023, 10, 1),
+        source_tag="Revenues",
+        period_anchor_accession="prior",
+        provenance_verified=True,
     )
 
 
@@ -249,7 +253,7 @@ def test_changed_prose_citation_rules_do_not_reuse_legacy_cache():
     )
 
 
-def test_numeric_cache_namespace_is_unchanged_by_prose_citation_fix():
+def test_numeric_cache_key_does_not_reuse_pre_provenance_results():
     state = AgentState(
         question="Revenue?", request_id="r", question_type="A_numerical",
         cik="0000320193", fiscal_year=2024, xbrl_fact=_xbrl_fact(),
@@ -262,7 +266,11 @@ def test_numeric_cache_namespace_is_unchanged_by_prose_citation_fix():
         ]).encode()
     ).hexdigest()
 
-    assert validate_module._compute_cache_key(state) == legacy_key
+    assert validate_module._compute_cache_key(state) != legacy_key
+    changed_period = state.model_copy(update={
+        "xbrl_fact": state.xbrl_fact.model_copy(update={"period_start": date(2023, 10, 2)})
+    })
+    assert validate_module._compute_cache_key(state) != validate_module._compute_cache_key(changed_period)
 
 
 @pytest.mark.asyncio

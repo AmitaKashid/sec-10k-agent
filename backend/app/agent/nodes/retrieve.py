@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 
+from app.agent.financial_scope import AMBIGUOUS, CONSOLIDATED, PARENT, explicit_income_scope
 from app.agent.state import AgentState, RefusalCode
 from app.agent.tools import get_xbrl_fact, rrf_merge, vector_search
 from app.data.db import async_session_factory
@@ -35,8 +36,21 @@ async def retrieve(state: AgentState) -> dict:
 
 
 async def _retrieve_a(state: AgentState) -> dict:
-    if not (state.cik and state.concept_key):
-        return _refuse(state, "Numerical retrieve missing cik or concept_key.", "INTERNAL_ERROR")
+    if not (state.cik and state.concept_key and state.filing):
+        return _refuse(state, "Numerical retrieve missing issuer, concept or filing.", "INTERNAL_ERROR")
+
+    # Defense in depth: never retrieve a parent-only fact for a question
+    # explicitly requesting consolidated income, even if planning regresses.
+    income_context = state.concept_key in {PARENT, CONSOLIDATED}
+    scope = explicit_income_scope(state.question, income_context=income_context)
+    if scope is None and state.is_followup and state.rewritten_question:
+        scope = explicit_income_scope(state.rewritten_question, income_context=income_context)
+    if scope == AMBIGUOUS or (scope is not None and scope != state.concept_key):
+        return _refuse(
+            state,
+            "The requested net-income scope is unclear or does not match the selected fact.",
+            "UNSUPPORTED_CONCEPT",
+        )
 
     async with async_session_factory() as session:
         fact = await get_xbrl_fact(
@@ -44,6 +58,8 @@ async def _retrieve_a(state: AgentState) -> dict:
             concept_key=state.concept_key,
             fiscal_year=state.fiscal_year,
             session=session,
+            accession_no=state.filing.accession_no,
+            period_end=state.filing.period_of_report,
         )
 
     if fact is None:

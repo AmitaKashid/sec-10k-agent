@@ -49,7 +49,8 @@ Set `question_type` to exactly one of:
   * Cross-company comparison ("compare AAPL and MSFT")
   * Year-over-year growth/change questions
   * Questions about a fiscal-statement concept not in the supported
-    whitelist (revenue, net_income, rnd, total_assets, total_debt,
+    whitelist (revenue, net_income, consolidated_net_income_including_noncontrolling,
+    rnd, total_assets, total_debt,
     cash, eps_diluted, shares_out, opex, gross_profit)
   * Questions referencing 10-K Items other than 1A, 7, or 8
   * Off-topic questions (weather, news, opinions, code, real-time data,
@@ -72,8 +73,13 @@ Set `question_type` to exactly one of:
   year that appears in the question (e.g. "FY2024", "fiscal year 2024",
   "2024 annual report" → 2024). If no year is mentioned, leave null.
 - For A_numerical, set `concept_key` to one of the whitelist:
-  revenue, net_income, rnd, total_assets, total_debt, cash, eps_diluted,
+  revenue, net_income, consolidated_net_income_including_noncontrolling,
+  rnd, total_assets, total_debt, cash, eps_diluted,
   shares_out, opex, gross_profit.
+- `net_income` means income attributable to the parent/shareholders.
+  Use `consolidated_net_income_including_noncontrolling` for income that
+  explicitly includes noncontrolling or minority interests. These are
+  different financial facts; never substitute one for the other.
 - For B_qualitative, set `item` to one of:
   * "1A" — Risk Factors (questions about risk, threats, uncertainty)
   * "7" — MD&A (questions about performance, results discussion,

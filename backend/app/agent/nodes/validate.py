@@ -50,7 +50,10 @@ def _compute_cache_key(state: AgentState) -> str:
     if state.xbrl_fact:
         sources_repr = (
             f"xbrl:{state.xbrl_fact.accession_no}:"
-            f"{state.xbrl_fact.concept_key}:{state.xbrl_fact.value}"
+            f"{state.xbrl_fact.concept_key}:{state.xbrl_fact.value}:"
+            f"{state.xbrl_fact.unit}:{state.xbrl_fact.period_start}:"
+            f"{state.xbrl_fact.period_end}:{state.xbrl_fact.source_tag}:"
+            f"{state.xbrl_fact.period_anchor_accession}:{state.xbrl_fact.provenance_verified}"
         )
     elif state.chunks:
         sources_repr = "chunks:" + ",".join(str(c.chunk_id) for c in state.chunks)
@@ -111,7 +114,10 @@ def format_numeric_fact(ticker: str | None, fact: XbrlFact) -> str:
     display = f"${value}" if fact.unit == "USD" else f"{value} {fact.unit}"
     if fact.unit == "USD/shares":
         display = f"${value} per share"
-    return f"{ticker}'s {fact.concept_key.replace('_', ' ')} was {display}."
+    label = fact.concept_key.replace("_", " ")
+    if fact.concept_key == "consolidated_net_income_including_noncontrolling":
+        label = "consolidated net income including noncontrolling interests"
+    return f"{ticker}'s {label} was {display}."
 
 
 async def validate(state: AgentState) -> dict:

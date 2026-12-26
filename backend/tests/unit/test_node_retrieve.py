@@ -54,6 +54,11 @@ def _chunk(i: int) -> ChunkHit:
     )
 
 
+def _filing() -> FilingRef:
+    return FilingRef(accession_no="acc", fiscal_year=2024,
+                     period_of_report=date(2024, 9, 28), filing_date=date(2024, 11, 1))
+
+
 @pytest.mark.asyncio
 async def test_retrieve_a_calls_get_xbrl_fact(monkeypatch):
     fact = _xbrl_fact()
@@ -70,6 +75,7 @@ async def test_retrieve_a_calls_get_xbrl_fact(monkeypatch):
         cik="0000320193",
         concept_key="revenue",
         fiscal_year=2024,
+        filing=_filing(),
     )
     out = await retrieve_module.retrieve(state)
     assert out["xbrl_fact"] is fact
@@ -90,6 +96,7 @@ async def test_retrieve_a_refuses_when_no_fact(monkeypatch):
         cik="0000320193",
         concept_key="rnd",
         fiscal_year=2024,
+        filing=_filing(),
     )
     out = await retrieve_module.retrieve(state)
     assert out["question_type"] == "REFUSE"
@@ -150,12 +157,15 @@ async def test_retrieve_numerical_uses_requested_company_concept_and_year(monkey
         return _xbrl_fact()
     monkeypatch.setattr(retrieve_module, "get_xbrl_fact", fact_lookup)
     state = AgentState(question="and 2024?", request_id="r", question_type="A_numerical",
-                       ticker="AAPL", cik="0000320193", concept_key="revenue", fiscal_year=2024)
+                       ticker="AAPL", cik="0000320193", concept_key="revenue", fiscal_year=2024,
+                       filing=_filing())
     await retrieve_module.retrieve(state)
     assert len(calls) == 1
     assert calls[0]["cik"] == "0000320193"
     assert calls[0]["concept_key"] == "revenue"
     assert calls[0]["fiscal_year"] == 2024
+    assert calls[0]["accession_no"] == "acc"
+    assert calls[0]["period_end"] == date(2024, 9, 28)
 
 
 @pytest.mark.asyncio

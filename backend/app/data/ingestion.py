@@ -25,7 +25,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.data import edgar_client, parser, xbrl
+from app.data import edgar_client, parser
 from app.data.chunker import Chunk as ChunkDTO
 from app.data.chunker import chunk_section
 from app.data.db import async_session_factory
@@ -37,6 +37,7 @@ from app.data.edgar_client import (
 )
 from app.data.models import Chunk, Company, Filing, XbrlFact
 from app.data.parser import extract_headings
+from app.data.xbrl_periods import filing_periods, resolve_filing_facts
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +120,16 @@ async def ingest_company(ticker: str, retry_failed: bool = False) -> IngestionRe
 
     # Top-N by filing_date desc (decision #6 in LLD).
     recent = sorted(submissions, key=lambda f: f.filing_date, reverse=True)[:DEFAULT_YEARS_BACK]
+    # Recent SEC submissions are paginated; older annual filings may be
+    # needed only as period anchors for these selected filings.
+    try:
+        submissions = await edgar_client.ensure_annual_anchors(
+            cik, submissions, {f.accession_no for f in recent}
+        )
+    except (EdgarRateLimited, EdgarServerError):
+        raise
+    except EdgarError as e:
+        return IngestionResult(ticker=ticker, status="failed", error=str(e))
 
     # Fetch facts up front: gives us company name + lets a bad facts URL fail
     # before we burn quota on filing fetches.
@@ -155,7 +166,9 @@ async def ingest_company(ticker: str, retry_failed: bool = False) -> IngestionRe
 
         # XBRL is independent of embeddings — insert it before the fragile
         # OpenAI loop so a mid-run crash doesn't empty the numerical table.
-        xbrl_inserted = await _insert_xbrl_facts(session, cik=cik, facts_json=facts_json)
+        xbrl_inserted = await _insert_xbrl_facts(
+            session, cik=cik, facts_json=facts_json, submissions=submissions
+        )
         await session.commit()
 
         for meta in to_process:
@@ -450,29 +463,33 @@ async def _bulk_insert_chunks(
     return res.rowcount or 0
 
 
-async def _insert_xbrl_facts(session: AsyncSession, *, cik: str, facts_json: dict) -> int:
-    facts = xbrl.extract_facts(facts_json, cik=cik, years_back=DEFAULT_YEARS_BACK)
-    if not facts:
-        return 0
-
-    # Skip facts whose accession_no isn't in our filings table — keeps the FK
-    # happy when XBRL references filings we didn't ingest (older filings,
-    # non-10-K forms occasionally appear in company_facts).
+async def _insert_xbrl_facts(
+    session: AsyncSession, *, cik: str, facts_json: dict, submissions: list[FilingMeta]
+) -> int:
+    # Only insert facts for stored filings after verifying their source context.
     accession_nos = await _known_accession_nos(session, cik)
+    periods = filing_periods(cik, submissions)
+    facts, counts = resolve_filing_facts(
+        facts_json, cik=cik, filings=periods, target_accessions=accession_nos
+    )
+    logger.info("[%s] xbrl source resolution: %s", cik, dict(counts))
     rows = [
         {
             "cik": f.cik,
-            "concept": f.concept_key,  # store friendly key; tag is derivable from whitelist
+            "concept": f.concept_key,
             "unit": f.unit,
             "value": f.value,
+            "period_start": f.period_start,
             "period_end": f.period_end,
             "fiscal_year": f.fiscal_year,
-            "fiscal_period": f.fiscal_period,
+            "fiscal_period": "FY",
             "accession_no": f.accession_no,
-            "form": f.form,
+            "form": "10-K",
+            "source_tag": f.source_tag,
+            "period_anchor_accession": f.prior_accession_no,
+            "provenance_verified": True,
         }
         for f in facts
-        if f.accession_no in accession_nos
     ]
     if not rows:
         return 0
@@ -485,7 +502,7 @@ async def _insert_xbrl_facts(session: AsyncSession, *, cik: str, facts_json: dic
     res = await session.execute(stmt)
     inserted = res.rowcount or 0
     logger.info(
-        "[%s] xbrl: extracted=%d kept=%d inserted=%d",
+        "[%s] xbrl: source_matched=%d kept=%d inserted=%d",
         cik,
         len(facts),
         len(rows),

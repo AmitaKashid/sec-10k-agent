@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -199,6 +200,11 @@ async def get_submissions(cik: str, form_type: str = "10-K") -> list[FilingMeta]
         cache_file.write_text(json.dumps(data))
 
     recent = data.get("filings", {}).get("recent", {})
+    return _parse_filing_rows(cik, recent, form_type)
+
+
+def _parse_filing_rows(cik: str, recent: dict, form_type: str) -> list[FilingMeta]:
+    """Parse the SEC's parallel arrays from recent or an archive page."""
     forms = recent.get("form", [])
     accession_nos = recent.get("accessionNumber", [])
     filing_dates = recent.get("filingDate", [])
@@ -226,6 +232,71 @@ async def get_submissions(cik: str, form_type: str = "10-K") -> list[FilingMeta]
             )
         )
     return out
+
+
+async def ensure_annual_anchors(
+    cik: str, submissions: list[FilingMeta], target_accessions: set[str]
+) -> list[FilingMeta]:
+    """Load relevant SEC history pages when a target lacks a prior 10-K.
+
+    The ordinary submissions response can omit older filings. Only the SEC's
+    own archive descriptors are used; a missing or ambiguous anchor remains
+    unverified by the period resolver. No fiscal dates or amounts are guessed.
+    """
+    from app.data.xbrl_periods import _previous_period, filing_periods
+
+    cik = cik.zfill(10)
+    if not cik.isdigit() or len(cik) != 10:
+        raise ValueError("Invalid CIK")
+    if not target_accessions:
+        return submissions
+    periods = filing_periods(cik, submissions)
+    selected = [f for f in periods if f.accession_no in target_accessions]
+    missing_target = bool(target_accessions - {f.accession_no for f in selected})
+    missing = [f for f in selected if _previous_period(f, periods)[1] == "prior_period_unavailable"]
+    if not missing_target and not missing:
+        return submissions
+
+    root_path = _cache_path("submissions", f"{cik}.json")
+    if not root_path.is_file():
+        # Normal callers have just loaded the root; this also supports an
+        # independently invoked reconciliation without a populated cache.
+        await get_submissions(cik, "10-K")
+    root = json.loads(root_path.read_text(encoding="utf-8"))
+    if "cik" in root and int(root["cik"]) != int(cik):
+        raise ValueError("SEC submissions issuer mismatch")
+    by_accession = {f.accession_no: f for f in submissions}
+    for descriptor in root.get("filings", {}).get("files", []):
+        name = descriptor.get("name", "")
+        if not re.fullmatch(rf"CIK{cik}-submissions-\d+\.json", name):
+            raise ValueError("Unexpected SEC submissions archive name")
+        try:
+            first = date.fromisoformat(descriptor["filingFrom"])
+            last = date.fromisoformat(descriptor["filingTo"])
+        except (KeyError, TypeError, ValueError):
+            # If SEC omits date bounds we cannot safely exclude that page.
+            relevant = True
+        else:
+            relevant = missing_target or any(
+                last >= target.period_end - timedelta(days=380) and first < target.filing_date
+                for target in missing
+            )
+        if not relevant:
+            continue
+        cache_file = _cache_path("submissions", name)
+        if _is_fresh(cache_file, _TTL_24H):
+            archive = json.loads(cache_file.read_text(encoding="utf-8"))
+        else:
+            async with httpx.AsyncClient() as client:
+                response = await _request(client, f"https://data.sec.gov/submissions/{name}")
+            archive = response.json()
+            cache_file.write_text(json.dumps(archive), encoding="utf-8")
+        for filing in _parse_filing_rows(cik, archive, "10-K"):
+            existing = by_accession.get(filing.accession_no)
+            if existing is not None and existing != filing:
+                raise ValueError("Conflicting SEC metadata for the same accession")
+            by_accession[filing.accession_no] = filing
+    return list(by_accession.values())
 
 
 async def get_filing_html(cik: str, accession_no: str, primary_doc: str) -> bytes:
@@ -279,6 +350,7 @@ __all__ = [
     "warmup",
     "get_cik_for_ticker",
     "get_submissions",
+    "ensure_annual_anchors",
     "get_filing_html",
     "get_company_facts",
 ]

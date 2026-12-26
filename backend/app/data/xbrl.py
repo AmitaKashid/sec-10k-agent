@@ -1,10 +1,10 @@
 """SEC XBRL company-facts → whitelisted, FY-only structured facts.
 
-See docs/lld.md §LLD 4. Numbers come from this module, never from prose —
-this is the structural anti-hallucination layer.
+Numbers are represented as structured facts rather than extracted from prose.
+Source provenance and period selection require the separate fiscal resolver.
 
-`extract_facts` is the ingestion-time entrypoint. `get_fact` is the
-query-time DB lookup; its body lands with LLD 5 (db.py + models).
+`extract_facts` is retained for legacy callers; it does not verify periods.
+Ingestion uses `xbrl_periods.resolve_filing_facts` for source verification.
 """
 
 from __future__ import annotations
@@ -25,6 +25,9 @@ FiscalPeriod = Literal["FY"]
 CONCEPT_WHITELIST: dict[str, list[str]] = {
     "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax"],
     "net_income": ["NetIncomeLoss"],
+    # ProfitLoss includes the portion attributable to noncontrolling interests;
+    # NetIncomeLoss is attributable to the parent. They are not interchangeable.
+    "consolidated_net_income_including_noncontrolling": ["ProfitLoss"],
     "rnd": ["ResearchAndDevelopmentExpense"],
     "total_assets": ["Assets"],
     "total_debt": ["LongTermDebt"],
@@ -42,11 +45,15 @@ class XbrlFact(BaseModel):
     concept_key: str
     unit: str
     value: Decimal
+    period_start: date | None = None
     period_end: date
     fiscal_year: int
     fiscal_period: FiscalPeriod
     accession_no: str
     form: str
+    source_tag: str | None = None
+    period_anchor_accession: str | None = None
+    provenance_verified: bool = False
 
 
 def extract_facts(

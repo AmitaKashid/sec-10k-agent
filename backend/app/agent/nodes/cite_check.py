@@ -19,6 +19,7 @@ import math
 import re
 from decimal import Decimal, InvalidOperation
 
+from app.agent.financial_scope import AMBIGUOUS, CONSOLIDATED, PARENT, explicit_income_scope
 from app.agent.nodes.validate import write_to_cache
 from app.agent.state import AgentState, ChunkHit, Claim, XbrlFact, build_turn_from_state
 from app.data.embedder import embed_texts
@@ -120,6 +121,8 @@ def _check_number(claim: Claim) -> tuple[bool, str | None, bool]:
     """
     if not isinstance(claim.source_ref, XbrlFact):
         return False, "number claim has no XBRL source", False
+    if not claim.source_ref.provenance_verified:
+        return False, "number claim has unverified SEC source context", False
     parsed = _parse_money(claim.text)
     if parsed is None:
         return False, "couldn't parse number from claim text", False
@@ -284,7 +287,28 @@ async def cite_check(state: AgentState) -> dict:
             failure_reasons.append(f"no source_ref for: {claim.text!r}")
             continue
         if claim.kind == "number":
-            ok, why, is_mismatch = _check_number(claim)
+            income_context = state.concept_key in {PARENT, CONSOLIDATED}
+            scope = explicit_income_scope(state.question, income_context=income_context)
+            if scope is None and state.is_followup and state.rewritten_question:
+                scope = explicit_income_scope(state.rewritten_question, income_context=income_context)
+            if isinstance(claim.source_ref, XbrlFact) and (
+                (state.concept_key and claim.source_ref.concept_key != state.concept_key)
+                or (state.cik and claim.source_ref.cik != state.cik)
+                or scope == AMBIGUOUS
+                or (scope is not None and claim.source_ref.concept_key != scope)
+            ):
+                ok, why, is_mismatch = False, "number claim has the wrong issuer or financial scope", False
+            elif (
+                isinstance(claim.source_ref, XbrlFact)
+                and state.filing is not None
+                and (
+                    claim.source_ref.accession_no != state.filing.accession_no
+                    or claim.source_ref.period_end != state.filing.period_of_report
+                )
+            ):
+                ok, why, is_mismatch = False, "number claim has the wrong filing period", False
+            else:
+                ok, why, is_mismatch = _check_number(claim)
             if is_mismatch:
                 numeric_mismatch = True
         else:

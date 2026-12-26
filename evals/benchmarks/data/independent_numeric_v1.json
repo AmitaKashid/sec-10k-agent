@@ -1,0 +1,660 @@
+{
+  "schema": 1,
+  "name": "Independent issuer numeric holdout v1",
+  "label_status": "ai_source_checked_not_human_reviewed",
+  "scope": "23 questions on four issuers not used in the five-issuer initial numeric set or the four-issuer regression set. Twenty standard numeric questions and three income-scope challenges. All cases were selected before running the revised application on them.",
+  "limitations": [
+    "AI-checked SEC filing tables; no human review has been recorded.",
+    "Duration start dates are inferred from prior fiscal year-end and require independent iXBRL context review.",
+    "Small targeted convenience sample, not a random sample or independent evaluator.",
+    "The same SEC disclosures underpin system facts and labels.",
+    "Case selection and labels were constructed by the engineer who inspected the implementation and regression results.",
+    "No prose, browser, deployed system, Clerk, production workload, cost, or full application coverage."
+  ],
+  "cases": [
+    {
+      "id": "independent_ko_2024_revenue",
+      "category": "standard_candidate",
+      "ticker": "KO",
+      "cik": "0000021344",
+      "question": "What was The Coca-Cola Company (KO) total revenue in fiscal 2024?",
+      "concept_key": "revenue",
+      "fiscal_year": 2024,
+      "accession": "0000021344-25-000011",
+      "accepted_accessions": [
+        "0000021344-25-000011"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/R3.htm",
+      "numeric": {
+        "value": "47061000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-31",
+        "source_locator": "Net Operating Revenues"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F21344%2F000002134425000011%2Fko-20241231.htm"
+    },
+    {
+      "id": "independent_ko_2024_net_income",
+      "category": "standard_candidate",
+      "ticker": "KO",
+      "cik": "0000021344",
+      "question": "What was The Coca-Cola Company (KO) net income attributable to its shareholders in fiscal 2024?",
+      "concept_key": "net_income",
+      "fiscal_year": 2024,
+      "accession": "0000021344-25-000011",
+      "accepted_accessions": [
+        "0000021344-25-000011"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/R3.htm",
+      "numeric": {
+        "value": "10631000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-31",
+        "source_locator": "Net Income Attributable to Shareowners of The Coca-Cola Company"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F21344%2F000002134425000011%2Fko-20241231.htm"
+    },
+    {
+      "id": "independent_ko_2024_eps_diluted",
+      "category": "standard_candidate",
+      "ticker": "KO",
+      "cik": "0000021344",
+      "question": "What was The Coca-Cola Company (KO) diluted earnings per share in fiscal 2024?",
+      "concept_key": "eps_diluted",
+      "fiscal_year": 2024,
+      "accession": "0000021344-25-000011",
+      "accepted_accessions": [
+        "0000021344-25-000011"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/R3.htm",
+      "numeric": {
+        "value": "2.46",
+        "unit": "USD/shares",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-31",
+        "source_locator": "Diluted Net Income Per Share"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F21344%2F000002134425000011%2Fko-20241231.htm"
+    },
+    {
+      "id": "independent_ko_2024_cash",
+      "category": "standard_candidate",
+      "ticker": "KO",
+      "cik": "0000021344",
+      "question": "How much cash and cash equivalents did The Coca-Cola Company (KO) report at fiscal 2024 year-end?",
+      "concept_key": "cash",
+      "fiscal_year": 2024,
+      "accession": "0000021344-25-000011",
+      "accepted_accessions": [
+        "0000021344-25-000011"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/R5.htm",
+      "numeric": {
+        "value": "10828000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-31",
+        "source_locator": "Cash and cash equivalents"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F21344%2F000002134425000011%2Fko-20241231.htm"
+    },
+    {
+      "id": "independent_ko_2024_total_assets",
+      "category": "standard_candidate",
+      "ticker": "KO",
+      "cik": "0000021344",
+      "question": "What were The Coca-Cola Company (KO) total assets at fiscal 2024 year-end?",
+      "concept_key": "total_assets",
+      "fiscal_year": 2024,
+      "accession": "0000021344-25-000011",
+      "accepted_accessions": [
+        "0000021344-25-000011"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/R5.htm",
+      "numeric": {
+        "value": "100549000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-31",
+        "source_locator": "Total Assets"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F21344%2F000002134425000011%2Fko-20241231.htm"
+    },
+    {
+      "id": "independent_pep_2024_revenue",
+      "category": "standard_candidate",
+      "ticker": "PEP",
+      "cik": "0000077476",
+      "question": "What was PepsiCo (PEP) total revenue in fiscal 2024?",
+      "concept_key": "revenue",
+      "fiscal_year": 2024,
+      "accession": "0000077476-25-000007",
+      "accepted_accessions": [
+        "0000077476-25-000007"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/77476/000007747625000007/R3.htm",
+      "numeric": {
+        "value": "91854000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net Revenue"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F77476%2F000007747625000007%2Fpep-20241228.htm"
+    },
+    {
+      "id": "independent_pep_2024_net_income",
+      "category": "standard_candidate",
+      "ticker": "PEP",
+      "cik": "0000077476",
+      "question": "What was PepsiCo (PEP) net income attributable to its shareholders in fiscal 2024?",
+      "concept_key": "net_income",
+      "fiscal_year": 2024,
+      "accession": "0000077476-25-000007",
+      "accepted_accessions": [
+        "0000077476-25-000007"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/77476/000007747625000007/R3.htm",
+      "numeric": {
+        "value": "9578000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net Income Attributable to PepsiCo"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F77476%2F000007747625000007%2Fpep-20241228.htm"
+    },
+    {
+      "id": "independent_pep_2024_eps_diluted",
+      "category": "standard_candidate",
+      "ticker": "PEP",
+      "cik": "0000077476",
+      "question": "What was PepsiCo (PEP) diluted earnings per share in fiscal 2024?",
+      "concept_key": "eps_diluted",
+      "fiscal_year": 2024,
+      "accession": "0000077476-25-000007",
+      "accepted_accessions": [
+        "0000077476-25-000007"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/77476/000007747625000007/R3.htm",
+      "numeric": {
+        "value": "6.95",
+        "unit": "USD/shares",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net Income Attributable to PepsiCo per Common Share — Diluted"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F77476%2F000007747625000007%2Fpep-20241228.htm"
+    },
+    {
+      "id": "independent_pep_2024_cash",
+      "category": "standard_candidate",
+      "ticker": "PEP",
+      "cik": "0000077476",
+      "question": "How much cash and cash equivalents did PepsiCo (PEP) report at fiscal 2024 year-end?",
+      "concept_key": "cash",
+      "fiscal_year": 2024,
+      "accession": "0000077476-25-000007",
+      "accepted_accessions": [
+        "0000077476-25-000007"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/77476/000007747625000007/R6.htm",
+      "numeric": {
+        "value": "8505000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-28",
+        "source_locator": "Cash and cash equivalents"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F77476%2F000007747625000007%2Fpep-20241228.htm"
+    },
+    {
+      "id": "independent_pep_2024_total_assets",
+      "category": "standard_candidate",
+      "ticker": "PEP",
+      "cik": "0000077476",
+      "question": "What were PepsiCo (PEP) total assets at fiscal 2024 year-end?",
+      "concept_key": "total_assets",
+      "fiscal_year": 2024,
+      "accession": "0000077476-25-000007",
+      "accepted_accessions": [
+        "0000077476-25-000007"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/77476/000007747625000007/R6.htm",
+      "numeric": {
+        "value": "99467000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-28",
+        "source_locator": "Total Assets"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F77476%2F000007747625000007%2Fpep-20241228.htm"
+    },
+    {
+      "id": "independent_jnj_2024_revenue",
+      "category": "standard_candidate",
+      "ticker": "JNJ",
+      "cik": "0000200406",
+      "question": "What was Johnson & Johnson (JNJ) total revenue in fiscal 2024?",
+      "concept_key": "revenue",
+      "fiscal_year": 2024,
+      "accession": "0000200406-25-000038",
+      "accepted_accessions": [
+        "0000200406-25-000038"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/R5.htm",
+      "numeric": {
+        "value": "88821000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-29",
+        "source_locator": "Sales to customers"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F200406%2F000020040625000038%2Fjnj-20241229.htm"
+    },
+    {
+      "id": "independent_jnj_2024_net_income",
+      "category": "standard_candidate",
+      "ticker": "JNJ",
+      "cik": "0000200406",
+      "question": "What was Johnson & Johnson (JNJ) net income attributable to its shareholders in fiscal 2024?",
+      "concept_key": "net_income",
+      "fiscal_year": 2024,
+      "accession": "0000200406-25-000038",
+      "accepted_accessions": [
+        "0000200406-25-000038"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/R5.htm",
+      "numeric": {
+        "value": "14066000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-29",
+        "source_locator": "Net earnings"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F200406%2F000020040625000038%2Fjnj-20241229.htm"
+    },
+    {
+      "id": "independent_jnj_2024_eps_diluted",
+      "category": "standard_candidate",
+      "ticker": "JNJ",
+      "cik": "0000200406",
+      "question": "What was Johnson & Johnson (JNJ) diluted earnings per share in fiscal 2024?",
+      "concept_key": "eps_diluted",
+      "fiscal_year": 2024,
+      "accession": "0000200406-25-000038",
+      "accepted_accessions": [
+        "0000200406-25-000038"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/R5.htm",
+      "numeric": {
+        "value": "5.79",
+        "unit": "USD/shares",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-29",
+        "source_locator": "Total net earnings per share — diluted"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F200406%2F000020040625000038%2Fjnj-20241229.htm"
+    },
+    {
+      "id": "independent_jnj_2024_cash",
+      "category": "standard_candidate",
+      "ticker": "JNJ",
+      "cik": "0000200406",
+      "question": "How much cash and cash equivalents did Johnson & Johnson (JNJ) report at fiscal 2024 year-end?",
+      "concept_key": "cash",
+      "fiscal_year": 2024,
+      "accession": "0000200406-25-000038",
+      "accepted_accessions": [
+        "0000200406-25-000038"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/R3.htm",
+      "numeric": {
+        "value": "24105000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-29",
+        "source_locator": "Cash and cash equivalents"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F200406%2F000020040625000038%2Fjnj-20241229.htm"
+    },
+    {
+      "id": "independent_jnj_2024_total_assets",
+      "category": "standard_candidate",
+      "ticker": "JNJ",
+      "cik": "0000200406",
+      "question": "What were Johnson & Johnson (JNJ) total assets at fiscal 2024 year-end?",
+      "concept_key": "total_assets",
+      "fiscal_year": 2024,
+      "accession": "0000200406-25-000038",
+      "accepted_accessions": [
+        "0000200406-25-000038"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/R3.htm",
+      "numeric": {
+        "value": "180104000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-29",
+        "source_locator": "Total assets"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F200406%2F000020040625000038%2Fjnj-20241229.htm"
+    },
+    {
+      "id": "independent_intc_2024_revenue",
+      "category": "standard_candidate",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "question": "What was Intel (INTC) total revenue in fiscal 2024?",
+      "concept_key": "revenue",
+      "fiscal_year": 2024,
+      "accession": "0000050863-25-000009",
+      "accepted_accessions": [
+        "0000050863-25-000009"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/R3.htm",
+      "numeric": {
+        "value": "53101000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net revenue"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F50863%2F000005086325000009%2Fintc-20241228.htm"
+    },
+    {
+      "id": "independent_intc_2024_net_income",
+      "category": "standard_candidate",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "question": "What was Intel (INTC) net income attributable to its shareholders in fiscal 2024?",
+      "concept_key": "net_income",
+      "fiscal_year": 2024,
+      "accession": "0000050863-25-000009",
+      "accepted_accessions": [
+        "0000050863-25-000009"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/R3.htm",
+      "numeric": {
+        "value": "-18756000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net income (loss) attributable to Intel"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F50863%2F000005086325000009%2Fintc-20241228.htm"
+    },
+    {
+      "id": "independent_intc_2024_eps_diluted",
+      "category": "standard_candidate",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "question": "What was Intel (INTC) diluted earnings per share in fiscal 2024?",
+      "concept_key": "eps_diluted",
+      "fiscal_year": 2024,
+      "accession": "0000050863-25-000009",
+      "accepted_accessions": [
+        "0000050863-25-000009"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/R3.htm",
+      "numeric": {
+        "value": "-4.38",
+        "unit": "USD/shares",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Earnings (loss) per share attributable to Intel — diluted"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F50863%2F000005086325000009%2Fintc-20241228.htm"
+    },
+    {
+      "id": "independent_intc_2024_cash",
+      "category": "standard_candidate",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "question": "How much cash and cash equivalents did Intel (INTC) report at fiscal 2024 year-end?",
+      "concept_key": "cash",
+      "fiscal_year": 2024,
+      "accession": "0000050863-25-000009",
+      "accepted_accessions": [
+        "0000050863-25-000009"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/intc-20241228.htm",
+      "numeric": {
+        "value": "8249000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-28",
+        "source_locator": "Cash and cash equivalents on the balance sheet"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context. The SEC viewer tags this line under a cash-and-restricted-cash taxonomy label; verify the reported balance-sheet row before approving."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F50863%2F000005086325000009%2Fintc-20241228.htm"
+    },
+    {
+      "id": "independent_intc_2024_total_assets",
+      "category": "standard_candidate",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "question": "What were Intel (INTC) total assets at fiscal 2024 year-end?",
+      "concept_key": "total_assets",
+      "fiscal_year": 2024,
+      "accession": "0000050863-25-000009",
+      "accepted_accessions": [
+        "0000050863-25-000009"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/R5.htm",
+      "numeric": {
+        "value": "196485000000",
+        "unit": "USD",
+        "period_kind": "instant",
+        "period_start": null,
+        "period_end": "2024-12-28",
+        "source_locator": "Total assets"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Value checked against the linked SEC filing table. For duration facts, start date inferred from prior fiscal year-end; confirm the original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F50863%2F000005086325000009%2Fintc-20241228.htm"
+    },
+    {
+      "id": "independent_ko_2024_income_including_noncontrolling",
+      "category": "scope_challenge",
+      "ticker": "KO",
+      "cik": "0000021344",
+      "question": "In fiscal 2024, what was The Coca-Cola Company (KO) net income including non-controlling interests?",
+      "concept_key": "consolidated_net_income_including_noncontrolling",
+      "fiscal_year": 2024,
+      "accession": "0000021344-25-000011",
+      "accepted_accessions": [
+        "0000021344-25-000011"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/R3.htm",
+      "numeric": {
+        "value": "10649000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2024-01-01",
+        "period_end": "2024-12-31",
+        "source_locator": "Consolidated Net Income"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Use consolidated income or loss before subtracting noncontrolling interests. Start date inferred from prior fiscal year-end; confirm original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F21344%2F000002134425000011%2Fko-20241231.htm"
+    },
+    {
+      "id": "independent_pep_2024_income_including_noncontrolling",
+      "category": "scope_challenge",
+      "ticker": "PEP",
+      "cik": "0000077476",
+      "question": "In fiscal 2024, what was PepsiCo (PEP) net income including minority interests?",
+      "concept_key": "consolidated_net_income_including_noncontrolling",
+      "fiscal_year": 2024,
+      "accession": "0000077476-25-000007",
+      "accepted_accessions": [
+        "0000077476-25-000007"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/77476/000007747625000007/R3.htm",
+      "numeric": {
+        "value": "9626000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net income before noncontrolling interests"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Use consolidated income or loss before subtracting noncontrolling interests. Start date inferred from prior fiscal year-end; confirm original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F77476%2F000007747625000007%2Fpep-20241228.htm"
+    },
+    {
+      "id": "independent_intc_2024_income_including_noncontrolling",
+      "category": "scope_challenge",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "question": "In fiscal 2024, what was Intel (INTC) net loss including noncontrolling interests?",
+      "concept_key": "consolidated_net_income_including_noncontrolling",
+      "fiscal_year": 2024,
+      "accession": "0000050863-25-000009",
+      "accepted_accessions": [
+        "0000050863-25-000009"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/R3.htm",
+      "numeric": {
+        "value": "-19233000000",
+        "unit": "USD",
+        "period_kind": "duration",
+        "period_start": "2023-12-31",
+        "period_end": "2024-12-28",
+        "source_locator": "Net income (loss) before noncontrolling interests"
+      },
+      "review": {
+        "status": "ai_source_checked",
+        "human_reviewed": false,
+        "note": "Use consolidated income or loss before subtracting noncontrolling interests. Start date inferred from prior fiscal year-end; confirm original XBRL context."
+      },
+      "filing_viewer_url": "https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F50863%2F000005086325000009%2Fintc-20241228.htm"
+    }
+  ]
+}

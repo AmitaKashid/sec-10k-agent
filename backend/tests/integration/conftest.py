@@ -290,6 +290,9 @@ async def agent_session(_migrated_db) -> AsyncIterator[AsyncSession]:
                 fiscal_period="FY",
                 accession_no="0000320193-24-000123",
                 form="10-K",
+                source_tag="RevenueFromContractWithCustomerExcludingAssessedTax",
+                period_anchor_accession="0000320193-23-000106",
+                provenance_verified=True,
             )
         )
         # Placeholder Item 1A chunk so the locate node sees the section
@@ -319,7 +322,8 @@ def offline_graph_services(request, monkeypatch):
         yield
         return
     from types import SimpleNamespace
-    from app.agent.nodes import retrieve, refusal_composer
+
+    from app.agent.nodes import refusal_composer, retrieve
     from app.api import token_budget
 
     monkeypatch.setattr(settings, "ASK_TOKEN_LIMITER_ENABLED", False)
