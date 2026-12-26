@@ -52,14 +52,14 @@ function subscribeViewport(onChange: () => void) {
 type SidebarProps = {
   activeRoute?: ActiveRoute;
   companyCount?: number;
-  healthOk?: boolean;
   onNewThread?: () => void;
 };
+
+type ServiceHealth = "checking" | "ok" | "degraded" | "unavailable";
 
 export default function Sidebar({
   activeRoute = "thread",
   companyCount = 0,
-  healthOk = true,
   onNewThread,
 }: SidebarProps) {
   const desktop = useSyncExternalStore(
@@ -68,8 +68,53 @@ export default function Sidebar({
     () => true,
   );
   const [manualOpen, setOpen] = useState<boolean | null>(null);
+  const [health, setHealth] = useState<ServiceHealth>("checking");
   const open = manualOpen ?? desktop;
   const { isSignedIn } = useUser();
+
+  useEffect(() => {
+    let stopped = false;
+    let nextCheck: ReturnType<typeof setTimeout> | null = null;
+    const inFlight: { current: AbortController | null } = { current: null };
+
+    const check = async () => {
+      if (stopped || document.hidden || inFlight.current) return;
+      const request = new AbortController();
+      inFlight.current = request;
+      const timeout = setTimeout(() => request.abort(), 5_000);
+      let delay = 15_000;
+      try {
+        const response = await fetch("/api/health", { cache: "no-store", signal: request.signal });
+        if (!response.ok) throw new Error("Health check failed");
+        const data = (await response.json()) as { status?: string };
+        const nextHealth = data?.status === "ok" ? "ok" : "degraded";
+        if (!stopped) setHealth(nextHealth);
+        if (nextHealth === "ok") delay = 60_000;
+      } catch {
+        if (!stopped) setHealth("unavailable");
+      } finally {
+        clearTimeout(timeout);
+        inFlight.current = null;
+        if (!stopped && document.visibilityState !== "hidden") {
+          nextCheck = setTimeout(() => void check(), delay);
+        }
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (nextCheck !== null) clearTimeout(nextCheck);
+      nextCheck = null;
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    void check();
+    return () => {
+      stopped = true;
+      if (nextCheck !== null) clearTimeout(nextCheck);
+      inFlight.current?.abort();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle("is-open", open);
@@ -161,10 +206,10 @@ export default function Sidebar({
         )}
       </nav>
 
-      <div className="status">
-        <span className={`status-dot ${healthOk ? "" : "is-down"}`}></span>
+      <div className="status" role="status" aria-live="polite">
+        <span className={`status-dot ${health === "checking" ? "is-checking" : health === "ok" ? "" : "is-down"}`}></span>
         <span className="status-text">
-          {healthOk ? "All systems normal" : "Service degraded"}
+          {health === "checking" ? "Checking service…" : health === "ok" ? "Service available" : health === "degraded" ? "Service degraded" : "Service status unavailable"}
         </span>
       </div>
       </aside>

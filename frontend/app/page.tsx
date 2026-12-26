@@ -25,7 +25,6 @@ import {
   type ActiveCiteFor,
   type Citation,
   type Company,
-  type Health,
   type LimitErrorPayload,
   type PipelineStep,
   type PipelineStepId,
@@ -115,7 +114,6 @@ export default function Page() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [activeCiteFor, setActiveCiteFor] = useState<ActiveCiteFor>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
-  const [health, setHealth] = useState<Health | null>(null);
   // Tier-aware limit signaling. modalPayload drives the LimitModal
   // (anonymous tier — sign-in gate). toastPayload drives the
   // LimitToast (authed tier — try-again-in-Ns). pendingQuestion is the
@@ -167,13 +165,6 @@ export default function Page() {
         const c = await fetch("/api/companies");
         if (!cancelled && c.ok) setCompanies((await c.json()) as Company[]);
       } catch {}
-      try {
-        const h = await fetch("/api/health", { signal: AbortSignal.timeout(3000) });
-        if (!cancelled && h.ok) setHealth((await h.json()) as Health);
-        else if (!cancelled) setHealth({ status: "unreachable", db: "-", graph: "-" });
-      } catch {
-        if (!cancelled) setHealth({ status: "unreachable", db: "-", graph: "-" });
-      }
     })();
     return () => {
       cancelled = true;
@@ -528,7 +519,6 @@ export default function Page() {
   }, []);
 
   const companyCount = companies.length;
-  const healthOk = health?.status === "ok";
 
   return (
     <div className="app">
@@ -543,7 +533,7 @@ export default function Page() {
       />
       <LimitToast payload={toastPayload} onDismiss={() => setToastPayload(null)} />
 
-      <Sidebar activeRoute="thread" companyCount={companyCount} healthOk={healthOk} onNewThread={onNewThread} />
+      <Sidebar activeRoute="thread" companyCount={companyCount} onNewThread={onNewThread} />
 
       <section className="main">
         <div className="topbar">

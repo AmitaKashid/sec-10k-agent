@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser, SignInButton } from "@clerk/nextjs";
 import Sidebar from "@/components/Sidebar";
-import type { Company, CompanyStats, CoverageStatus, Health } from "@/lib/types";
+import type { Company, CompanyStats, CoverageStatus } from "@/lib/types";
 
 type IconProps = { size?: number };
 
@@ -63,7 +63,6 @@ export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [refreshNow, setRefreshNow] = useState<number | null>(null);
   const [stats, setStats] = useState<CompanyStats | null>(null);
-  const [healthOk, setHealthOk] = useState<boolean>(true);
   const [query, setQuery] = useState<string>("");
   const [activeSector, setActiveSector] = useState<string>("All");
 
@@ -86,15 +85,6 @@ export default function CompaniesPage() {
           setRefreshNow(Date.now());
         }
       } catch {}
-      try {
-        const res = await fetch("/api/health");
-        if (!cancelled && res.ok) {
-          const data = (await res.json()) as Health;
-          setHealthOk(data?.status === "ok");
-        }
-      } catch {
-        if (!cancelled) setHealthOk(false);
-      }
     })();
     return () => {
       cancelled = true;
@@ -145,7 +135,7 @@ export default function CompaniesPage() {
   if (isLoaded && !isSignedIn) {
     return (
       <div className="app">
-        <Sidebar activeRoute="companies" companyCount={0} healthOk={true} />
+        <Sidebar activeRoute="companies" companyCount={0} />
         <section className="main">
           <div className="universe" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
             <div style={{ textAlign: "center", maxWidth: 480 }}>
@@ -166,7 +156,7 @@ export default function CompaniesPage() {
 
   return (
     <div className="app">
-      <Sidebar activeRoute="companies" companyCount={companies.length} healthOk={healthOk} />
+      <Sidebar activeRoute="companies" companyCount={companies.length} />
 
       <section className="main">
         <div className="topbar">
